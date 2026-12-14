@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inscrição no evento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.cad{padding:26px;margin-top:20px}
+#form{display:grid;gap:14px;margin-top:22px}
+.aviso{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;color:var(--mut)}.aviso p{margin:0 0 8px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;display:grid;gap:12px}legend{font-weight:600;padding:0 6px}
+.cred{text-align:center;display:grid;gap:10px;justify-items:center}
+.cred .qr{width:220px;background:#fff;padding:12px;border-radius:14px;border:1px solid var(--line)}
+.cred .code{font:600 22px "Space Grotesk",monospace;letter-spacing:.08em}
+.foot{text-align:center;font-size:13px;color:var(--mut);margin:18px 0 40px}
+.selfie{position:relative;background:#000;aspect-ratio:3/4;border-radius:16px;overflow:hidden;max-height:62vh;margin:0 auto}
+.selfie video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.selfie .oval{position:absolute;left:50%;top:46%;width:62%;aspect-ratio:3/4;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 999px #06222ed0;border:4px solid #fff;transition:border-color .2s}
+.selfie .oval.good{border-color:#45d79a}
+.selfie .prog{position:absolute;left:12px;right:12px;bottom:12px;height:8px;background:#ffffff33;border-radius:9px;overflow:hidden}
+.selfie .prog u{display:block;height:100%;width:0;background:#45d79a;transition:width .25s}
+.selfie-msg{text-align:center;font-weight:600;font-size:18px;margin:14px 0 0;min-height:1.5em}
+</style>
+</head>
+<body>
+<div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>
+<main class="wrap narrow">
+  <div class="card cad" id="nao-achei" hidden>
+    <h1>Link inválido</h1>
+    <p class="mut">Não encontramos este evento. Confira o link que você recebeu do organizador.</p>
+  </div>
+
+  <div class="card cad" id="box" hidden>
+    <p class="mut" style="margin:0 0 4px">Inscrição no evento</p>
+    <h1 id="ev-nome">Evento</h1>
+    <p class="mut" id="ev-sub" style="margin:6px 0 0"></p>
+    <form id="form" novalidate>
+      <div id="campos" style="display:grid;gap:14px"></div>
+      <label class="chk"><input type="checkbox" id="maior"> <span>Declaro que tenho 18 anos ou mais</span></label>
+      <label class="chk"><input type="checkbox" id="priv"> <span>Li e aceito o <a href="#aviso" id="lnk-aviso">aviso de privacidade</a></span></label>
+      <div class="aviso" id="aviso" hidden>
+        <p><b>Para que usamos seus dados:</b> identificar você na entrada do evento, imprimir seu crachá e gerar a lista de presença para o organizador.</p>
+        <p><b>Quem trata:</b> o organizador do evento (controlador) e a plataforma de check-in (operadora).</p>
+        <p><b>Por quanto tempo:</b> os dados são apagados ou anonimizados <span id="ret">30</span> dias após o evento.</p>
+        <p style="margin:0"><b>Seus direitos:</b> você pode pedir acesso, correção ou exclusão pelo canal do organizador. Texto de exemplo da versão de teste.</p>
+      </div>
+      <fieldset id="face-box">
+        <legend>Entrada pelo rosto (opcional)</legend>
+        <p class="mut small" style="margin:0">Se quiser, a recepção reconhece seu rosto e você entra sem procurar o QR code. Guardamos só um código numérico do rosto, não a foto, e ele é apagado depois do evento.</p>
+        <label class="chk"><input type="checkbox" id="bio"> <span>Autorizo o uso da minha biometria facial apenas para o check-in deste evento</span></label>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="btn ghost" id="btn-selfie" disabled>Tirar selfie</button><span id="selfie-st" class="mut small"></span></div>
+      </fieldset>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn big hot" type="submit" id="btn-enviar">Confirmar inscrição</button>
+    </form>
+  </div>
+
+  <div class="card cad cred" id="done" hidden>
+    <div class="ok-ico">✓</div>
+    <h2>Inscrição confirmada</h2>
+    <p class="mut" style="margin:0">Mostre este QR code na recepção. Na versão final, ele chega por e-mail.</p>
+    <div class="qr" id="cred-qr"></div>
+    <b id="cred-nome" style="font-size:20px"></b>
+    <span class="code" id="cred-cod"></span>
+    <span class="tag ok" id="cred-face" hidden>Entrada pelo rosto ativada</span>
+    <button class="btn ghost" id="btn-nova" type="button" style="margin-top:10px">Fazer outra inscrição</button>
+  </div>
+  <p class="foot">Check-in de eventos · BFLAB + Mtetti</p>
+</main>
+
+<dialog id="dlg-selfie"><div class="dlg">
+  <h3 style="text-align:center;margin-bottom:12px">Selfie para entrada pelo rosto</h3>
+  <div class="selfie"><video id="sf-video" playsinline muted></video><div class="oval" id="sf-oval"></div><div class="prog"><u id="sf-prog"></u></div></div>
+  <p class="selfie-msg" id="sf-msg">Preparando a câmera…</p>
+  <div class="dlg-actions"><button class="btn ghost" id="sf-cancel" type="button">Cancelar</button></div>
+</div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="assets/core.js"></script>
+<script>
+{
+const {$, esc} = CK;
+let ev = null, selfie = null;
+
+function limpar(){
+  $('#campos').innerHTML = CK.camposHTML(ev, 'c-');
+  ['maior','priv','bio'].forEach(id => $('#'+id).checked = false);
+  $('#btn-selfie').disabled = true; $('#btn-selfie').textContent = 'Tirar selfie';
+  $('#selfie-st').textContent = ''; $('#err').textContent = ''; selfie = null;
+}
+
+async function iniciar(){
+  ev = await CK.store.evento(CK.param('e') || '');
+  if(!ev){ $('#nao-achei').hidden = false; return; }
+  document.title = 'Inscrição · ' + ev.nome;
+  $('#ev-nome').textContent = ev.nome;
+  $('#ev-sub').textContent = [CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · ');
+  $('#ret').textContent = ev.ret;
+  $('#face-box').hidden = !ev.modos.facial;
+  limpar(); $('#box').hidden = false;
+}
+
+CK.mascaraCPF($('#form'));
+$('#lnk-aviso').addEventListener('click', e => { e.preventDefault(); $('#aviso').hidden = !$('#aviso').hidden; });
+$('#bio').addEventListener('change', e => { $('#btn-selfie').disabled = !e.target.checked; if(!e.target.checked){ selfie = null; $('#selfie-st').textContent = ''; $('#btn-selfie').textContent = 'Tirar selfie'; } });
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const {d, erros} = CK.lerCampos(ev, 'c-', $('#form'));
+  if(!$('#maior').checked) erros.push('É preciso ter 18 anos ou mais');
+  if(!$('#priv').checked) erros.push('Aceite o aviso de privacidade para continuar');
+  const querRosto = ev.modos.facial && $('#bio').checked;
+  if(querRosto && !selfie) erros.push('Tire a selfie ou desmarque a entrada pelo rosto');
+  if(erros.length){ $('#err').textContent = erros[0]; return; }
+  const p = {id:CK.uid(), ev:ev.id, cod:CK.codigo(), ...CK.vazio(), ...d, origem:'pre', em:Date.now(),
+             lgpd:{priv:Date.now(), bio:querRosto ? Date.now() : null}, face:querRosto ? selfie : null, ci:null};
+  $('#btn-enviar').disabled = true;
+  try { await CK.store.inscrever(p); }
+  catch(x){ $('#err').textContent = x.message; $('#btn-enviar').disabled = false; return; }
+  $('#btn-enviar').disabled = false;
+  $('#cred-qr').innerHTML = CK.qrSvg(CK.qrTxt(p));
+  $('#cred-nome').textContent = p.nome; $('#cred-cod').textContent = p.cod; $('#cred-face').hidden = !p.face;
+  $('#box').hidden = true; $('#done').hidden = false; window.scrollTo(0,0);
+});
+$('#btn-nova').addEventListener('click', () => { $('#done').hidden = true; limpar(); $('#box').hidden = false; });
+
+/* selfie no estilo dos apps de banco: oval, orientações e 4 quadros bons seguidos */
+let sfOn = false, bons = [];
+$('#btn-selfie').addEventListener('click', async () => {
+  const msg = $('#sf-msg'); bons = []; $('#sf-prog').style.width = '0'; $('#sf-oval').classList.remove('good');
+  $('#dlg-selfie').showModal(); msg.textContent = 'Carregando… (na primeira vez leva alguns segundos)';
+  try { await CK.carregarFace(); await CK.abrirCam($('#sf-video'), 'user'); }
+  catch(x){ msg.textContent = x.message || 'Falha ao abrir a câmera'; return; }
+  sfOn = true; loop();
+});
+function fechar(){ sfOn = false; CK.fecharCam($('#sf-video')); if($('#dlg-selfie').open) $('#dlg-selfie').close(); }
+$('#sf-cancel').addEventListener('click', fechar);
+$('#dlg-selfie').addEventListener('cancel', () => { sfOn = false; CK.fecharCam($('#sf-video')); });
+async function loop(){
+  if(!sfOn) return;
+  const v = $('#sf-video'), msg = $('#sf-msg');
+  if(v.readyState >= 2 && v.videoWidth){
+    try {
+      const ds = await CK.detectar(v); if(!sfOn) return;
+      let ok = false, t = 'Posicione o rosto dentro do oval';
+      if(ds.length > 1) t = 'Só uma pessoa na foto';
+      else if(ds.length === 1){
+        const b = ds[0].detection.box, W = v.videoWidth, H = v.videoHeight;
+        const cx = (b.x + b.width/2)/W, cy = (b.y + b.height/2)/H, sz = b.width/W;
+        if(sz < .2) t = 'Aproxime o rosto'; else if(sz > .62) t = 'Afaste um pouco';
+        else if(Math.abs(cx-.5) > .14 || Math.abs(cy-.47) > .17) t = 'Centralize o rosto no oval';
+        else if(ds[0].detection.score < .7) t = 'Melhore a iluminação';
+        else { ok = true; t = 'Perfeito, fique parado…'; }
+      }
+      if(ok) bons.push(Array.from(ds[0].descriptor)); else bons = [];
+      $('#sf-oval').classList.toggle('good', ok); msg.textContent = t;
+      $('#sf-prog').style.width = Math.min(100, bons.length/4*100) + '%';
+      if(bons.length >= 4){
+        selfie = bons[0].map((_, i) => +(bons.reduce((s, a) => s + a[i], 0)/bons.length).toFixed(5));
+        msg.textContent = 'Selfie registrada!'; sfOn = false;
+        setTimeout(() => { fechar(); $('#selfie-st').textContent = '✓ Rosto registrado'; $('#btn-selfie').textContent = 'Refazer selfie'; }, 700);
+        return;
+      }
+    } catch(x){ msg.textContent = 'Erro: ' + x.message; }
+  }
+  setTimeout(loop, 250);
+}
+
+iniciar();
+}
+</script>
+</body>
+</html>

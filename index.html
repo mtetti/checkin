@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check-in de eventos · versão de teste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.hero{padding:40px 0 24px}.hero h1{font-size:clamp(32px,5vw,52px);max-width:16ch}.hero p{font-size:18px;max-width:60ch;color:var(--mut)}
+.evs{display:grid;gap:14px}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.ev .bt{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){.ev{grid-template-columns:minmax(0,1fr)}}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:26px}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.steps b{display:block;font:600 17px "Space Grotesk",sans-serif;margin-bottom:4px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in"><div class="brand"><b>Check<i>·</i>in</b><span>BFLAB + Mtetti</span></div><a class="btn ghost sm" href="admin.html">Admin</a></div></header>
+<div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>
+<main class="wrap">
+  <section class="hero">
+    <h1>Check-in e credenciamento para eventos</h1>
+    <p>Cada evento tem três links: o cadastro público, a recepção protegida por PIN e o painel do administrador.</p>
+  </section>
+  <section class="evs" id="evs"></section>
+  <section class="steps">
+    <div><b>Teste o fluxo completo</b><span class="mut small">Abra o cadastro numa aba e a recepção em outra: a inscrição aparece na recepção na hora.</span></div>
+    <div><b>Senha do admin</b><span class="mut small">Nesta versão de teste: <code>bflab2026</code></span></div>
+    <div><b>Câmera</b><span class="mut small">QR code e rosto precisam do Chrome e de permissão para a câmera.</span></div>
+  </section>
+  <p class="mut small" style="margin:30px 0 50px">Os dados ficam só neste navegador. Em outro aparelho você verá outros dados de exemplo.</p>
+</main>
+<script src="assets/core.js"></script>
+<script>
+{
+const {$, esc} = CK;
+async function render(){
+  const evs = await CK.store.eventos();
+  $('#evs').innerHTML = evs.map(e => `<div class="card ev"><div><h2>${esc(e.nome)}</h2><p class="mut small" style="margin:4px 0 0">${esc([CK.dataBR(e.data), e.local].filter(Boolean).join(' · '))} · PIN da recepção: <b>${esc(e.pin)}</b></p></div>
+    <div class="bt"><a class="btn hot" href="cadastro.html?e=${encodeURIComponent(e.slug)}">Cadastro</a><a class="btn" href="recepcao.html?e=${encodeURIComponent(e.slug)}">Recepção</a><a class="btn ghost" href="admin.html?e=${encodeURIComponent(e.slug)}">Admin</a></div></div>`).join('')
+    || '<div class="card"><p style="margin:0">Nenhum evento. Crie um no <a href="admin.html">Admin</a>.</p></div>';
+}
+render(); CK.aoMudar(render);
+}
+</script>
+</body>
+</html>

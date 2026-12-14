@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.evbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.evbar select{width:auto;min-width:220px;max-width:320px}
+@media(max-width:700px){.evbar{width:100%}.evbar select{flex:1;max-width:none}}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 18px}
+.subnav button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:99px;font-weight:600;cursor:pointer;min-height:42px}
+.subnav button.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpis b{display:block;font:700 40px/1 "Space Grotesk",sans-serif}.kpis b.hot{color:var(--acc)}
+.kpis span{color:var(--mut);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:16px}
+.bars{display:grid;gap:9px;margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:22px;background:var(--field);border-radius:6px;overflow:hidden}
+.bar i u{display:block;height:100%;background:var(--btn);border-radius:6px}.bar i u.hot{background:var(--acc)}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.filters label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.rep-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rep-bar b{margin-right:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+td .btn{min-height:34px;padding:4px 10px;font-size:13px}
+.ev-form{display:grid;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.grid3 label,.ev-form>label:not(.chk){display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.camp td:not(:first-child),.camp th:not(:first-child){text-align:center}
+.camp input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.prev{background:repeating-linear-gradient(45deg,var(--field),var(--field) 8px,var(--card) 8px,var(--card) 16px);border:1px dashed var(--line);border-radius:14px;padding:20px;display:grid;place-items:center;overflow:auto}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.log{list-style:none;margin:10px 0 0;padding:0;font-size:14px;max-height:360px;overflow:auto}
+.log li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.log time{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk{display:grid;gap:10px}.lk .row{display:flex;gap:8px;flex-wrap:wrap}.lk .row input{flex:1 1 240px}
+.qrbox{width:200px;background:#fff;padding:12px;border-radius:14px;border:1px solid var(--line)}
+.pinbig{font:700 40px/1 "Space Grotesk",monospace;letter-spacing:.2em}
+.vazio{text-align:center;display:grid;gap:12px;justify-items:center;padding:40px 20px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand"><b>Check<i>·</i>in</b><span>Administração</span></div>
+    <div class="evbar" id="evbar" hidden>
+      <select id="ev-sel" aria-label="Evento"></select>
+      <button class="btn ghost sm" id="ev-novo" type="button">+ Novo evento</button>
+      <button class="btn ghost sm" id="sair" type="button">Sair</button>
+    </div>
+  </div>
+</header>
+<div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>
+
+<main class="wrap page">
+  <form class="card gate" id="gate" hidden novalidate>
+    <h2>Entrar no painel</h2>
+    <label class="fld"><span>Senha</span><input id="g-senha" type="password" autocomplete="current-password"></label>
+    <p class="mut small" style="margin:0">Senha da versão de teste: <code>bflab2026</code>. Na versão final, cada cliente terá login próprio.</p>
+    <p class="err" id="g-err" role="alert"></p>
+    <button class="btn hot big" type="submit">Entrar</button>
+  </form>
+
+  <div id="app" hidden>
+    <div class="card vazio" id="sem-evento" hidden>
+      <h2>Nenhum evento ainda</h2><p class="mut" style="margin:0">Crie o primeiro evento para gerar os links de cadastro e recepção.</p>
+      <button class="btn hot" id="criar-primeiro" type="button">Criar evento</button>
+    </div>
+
+    <div id="com-evento" hidden>
+      <h1 id="ev-nome">Evento</h1>
+      <p class="mut" id="ev-sub" style="margin:6px 0 0"></p>
+      <div class="subnav" id="tabs">
+        <button type="button" data-t="painel" class="on">Painel</button>
+        <button type="button" data-t="rel">Relatórios</button>
+        <button type="button" data-t="links">Links e QR</button>
+        <button type="button" data-t="evento">Configurar</button>
+        <button type="button" data-t="dados">Dados e LGPD</button>
+      </div>
+
+      <section id="t-painel">
+        <div class="kpis" id="kpis"></div>
+        <div class="two">
+          <div class="card"><h3>Check-ins por horário</h3><div class="bars" id="b-hora"></div></div>
+          <div class="card"><h3>Por modo de check-in</h3><div class="bars" id="b-modo"></div></div>
+          <div class="card"><h3>Presença por empresa</h3><div class="bars" id="b-emp"></div></div>
+          <div class="card"><h3>Por faixa etária</h3><div class="bars" id="b-idade"></div></div>
+        </div>
+      </section>
+
+      <section id="t-rel" hidden>
+        <div class="card">
+          <div class="filters" id="filtros">
+            <label>Busca<input id="f-txt" placeholder="Nome, CPF, e-mail"></label>
+            <label>Status<select id="f-st"><option value="">Todos</option><option value="p">Presentes</option><option value="a">Aguardando</option></select></label>
+            <label>Empresa<select id="f-emp"></select></label>
+            <label>Setor<select id="f-set"></select></label>
+            <label>Cargo<select id="f-car"></select></label>
+            <label>Faixa etária<select id="f-ida"></select></label>
+            <label>Modo<select id="f-modo"><option value="">Todos</option><option value="qr">QR code</option><option value="nome">Nome/CPF</option><option value="facial">Rosto</option><option value="balcao">Balcão</option></select></label>
+            <label>Origem<select id="f-orig"><option value="">Todas</option><option value="pre">Pré-cadastro</option><option value="balcao">Na hora</option></select></label>
+            <label>Check-in a partir de<input id="f-de" type="time"></label>
+            <label>Check-in até<input id="f-ate" type="time"></label>
+          </div>
+          <div class="rep-bar">
+            <b id="rep-n">0 participantes</b>
+            <button class="btn ghost sm" id="f-limpar" type="button">Limpar filtros</button>
+            <button class="btn sm" id="rep-csv" type="button">Exportar para Excel</button>
+            <button class="btn sm" id="rep-pdf" type="button">Imprimir / PDF</button>
+          </div>
+          <div class="scroll"><table class="stack" id="rep-tab"></table></div>
+        </div>
+      </section>
+
+      <section id="t-links" hidden>
+        <div class="two">
+          <div class="card lk">
+            <h3>Cadastro (público)</h3>
+            <p class="mut small" style="margin:0">Envie para os convidados ou coloque o QR code no convite e em cartazes.</p>
+            <div class="row"><input id="lk-cad" readonly aria-label="Link de cadastro"><button class="btn sm" type="button" data-copy="lk-cad">Copiar</button><a class="btn ghost sm" id="lk-cad-a" target="_blank" rel="noopener">Abrir</a></div>
+            <div class="qrbox" id="lk-qr"></div>
+            <div class="actions"><button class="btn ghost sm" id="cartaz" type="button">Imprimir cartaz com QR</button></div>
+          </div>
+          <div class="card lk">
+            <h3>Recepção</h3>
+            <p class="mut small" style="margin:0">Abra no computador ou tablet da recepção. Pede o PIN abaixo e o nome da recepcionista.</p>
+            <div class="row"><input id="lk-rec" readonly aria-label="Link da recepção"><button class="btn sm" type="button" data-copy="lk-rec">Copiar</button><a class="btn ghost sm" id="lk-rec-a" target="_blank" rel="noopener">Abrir</a></div>
+            <span class="mut small">PIN da recepção</span>
+            <span class="pinbig" id="lk-pin"></span>
+            <p class="mut small" style="margin:0">Para trocar o PIN, vá em Configurar. Não envie o PIN junto com o link.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="t-evento" hidden>
+        <div class="two">
+          <form class="card ev-form" id="ev-form" novalidate>
+            <h3 id="ev-form-tit">Configurar evento</h3>
+            <label>Nome do evento<input id="e-nome"></label>
+            <div class="grid3">
+              <label>Data<input id="e-data" type="date"></label>
+              <label>Local<input id="e-local"></label>
+              <label>PIN da recepção<input id="e-pin" inputmode="numeric" maxlength="6"></label>
+            </div>
+            <h3 style="margin-top:6px">Campos do cadastro</h3>
+            <div class="scroll"><table class="camp"><thead><tr><th>Campo</th><th>Exibir</th><th>Obrigatório</th><th>Na etiqueta</th></tr></thead><tbody id="e-campos"></tbody></table></div>
+            <h3 style="margin-top:6px">Modos de check-in</h3>
+            <label class="chk"><input type="checkbox" id="m-nome"> <span>Busca por nome ou CPF</span></label>
+            <label class="chk"><input type="checkbox" id="m-qr"> <span>QR code da credencial</span></label>
+            <label class="chk"><input type="checkbox" id="m-facial"> <span>Reconhecimento facial (opcional para cada participante)</span></label>
+            <div class="grid3">
+              <label>Tamanho da etiqueta<select id="e-etq"></select></label>
+              <label>Apagar dados após<select id="e-ret"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></label>
+            </div>
+            <p class="err" id="ev-err"></p>
+            <div class="actions"><button class="btn hot" type="submit">Salvar evento</button><button class="btn ghost" type="button" id="ev-cancel" hidden>Cancelar</button></div>
+          </form>
+          <div class="card">
+            <h3>Prévia da etiqueta</h3>
+            <p class="mut small" style="margin:6px 0 14px">Com os dados de um participante de exemplo.</p>
+            <div class="prev" id="etq-prev"></div>
+            <p class="mut small" style="margin:14px 0 0">Para imprimir sem a janela de confirmação, abra o Chrome da recepção com <code>--kiosk-printing</code> e deixe a impressora de etiquetas como padrão.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="t-dados" hidden>
+        <div class="two">
+          <div class="card">
+            <h3>Dados deste evento</h3>
+            <p class="mut small">Na versão final isso acontece sozinho no prazo de retenção.</p>
+            <div class="actions"><button class="btn ghost" id="d-bio" type="button">Apagar biometrias</button><button class="btn ghost" id="d-anon" type="button">Anonimizar participantes</button></div>
+            <h3 style="margin-top:22px">Versão de teste</h3>
+            <div class="actions" style="margin-top:10px">
+              <button class="btn ghost" id="d-exp" type="button">Exportar backup</button>
+              <label class="btn ghost" style="cursor:pointer">Importar backup<input type="file" id="d-imp" accept=".json,application/json" hidden></label>
+              <button class="btn ghost" id="d-demo" type="button">Recriar dados de exemplo</button>
+              <button class="btn ghost" id="d-zero" type="button">Apagar tudo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Registro de ações</h3>
+            <p class="mut small" style="margin:6px 0 0">Quem fez o quê e quando. Na versão final fica guardado por 6 meses (Marco Civil).</p>
+            <ul class="log" id="log"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="assets/core.js"></script>
+<script>
+{
+const {$, $$, esc, MODO, CAMPOS, FAIXAS, ETQ} = CK;
+const QUEM = 'Admin';
+let eventos = [], ev = null, ps = [], aba = 'painel', novo = false;
+
+/* ---------- acesso ---------- */
+function iniciar(){ if(sessionStorage.getItem('ck_admin') === '1') entrar(); else { $('#gate').hidden = false; $('#g-senha').focus(); } }
+$('#gate').addEventListener('submit', e => { e.preventDefault();
+  if($('#g-senha').value !== CK.SENHA_ADMIN_DEMO){ $('#g-err').textContent = 'Senha incorreta'; return; }
+  sessionStorage.setItem('ck_admin', '1'); entrar(); });
+$('#sair').addEventListener('click', () => { sessionStorage.removeItem('ck_admin'); location.reload(); });
+function entrar(){ $('#gate').hidden = true; $('#app').hidden = false; $('#evbar').hidden = false; carregar(); CK.aoMudar(() => carregar(true)); }
+
+/* ---------- eventos ---------- */
+async function carregar(soDados){
+  eventos = await CK.store.eventos();
+  const sel = CK.param('e') || sessionStorage.getItem('ck_admin_ev');
+  ev = eventos.find(e => e.id === (ev && ev.id)) || eventos.find(e => e.slug === sel || e.id === sel) || eventos[0] || null;
+  ps = ev ? await CK.store.participantes(ev.id) : [];
+  $('#ev-sel').innerHTML = eventos.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');
+  if(ev) $('#ev-sel').value = ev.id;
+  $('#ev-sel').hidden = !eventos.length;
+  if(soDados && aba === 'evento') { render(true); return; }
+  render();
+}
+$('#ev-sel').addEventListener('change', e => { ev = eventos.find(x => x.id === e.target.value); sessionStorage.setItem('ck_admin_ev', ev.id); novo = false; carregar(); });
+$('#ev-novo').addEventListener('click', () => { novo = true; aba = 'evento'; render(); $('#e-nome').focus(); });
+$('#criar-primeiro').addEventListener('click', () => { novo = true; aba = 'evento'; render(); $('#e-nome').focus(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; aba = b.dataset.t; if(aba !== 'evento') novo = false; render(); });
+
+function render(manterForm){
+  const tem = !!ev || novo;
+  $('#sem-evento').hidden = tem; $('#com-evento').hidden = !tem;
+  if(!tem) return;
+  $('#ev-nome').textContent = novo ? 'Novo evento' : ev.nome;
+  $('#ev-sub').textContent = novo ? 'Preencha e salve para gerar os links.' : [CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · ');
+  $$('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === aba); b.hidden = novo && b.dataset.t !== 'evento'; });
+  ['painel','rel','links','evento','dados'].forEach(t => $('#t-' + t).hidden = t !== aba);
+  if(aba === 'painel') painel(); if(aba === 'rel') relatorio(true); if(aba === 'links') links(); if(aba === 'evento' && !manterForm) formEvento(); if(aba === 'dados') dados();
+}
+
+/* ---------- painel ---------- */
+const barras = (rows, max, hot) => rows.map(([l, v, txt]) => `<div class="bar"><span>${esc(l)}</span><i><u class="${hot?'hot':''}" style="width:${max ? Math.max(2, v/max*100) : 0}%"></u></i><em>${txt ?? v}</em></div>`).join('') || '<p class="mut">Sem dados ainda</p>';
+function painel(){
+  const pr = ps.filter(x => x.ci), tx = ps.length ? Math.round(pr.length/ps.length*100) : 0;
+  $('#kpis').innerHTML = `<div><b>${ps.length}</b><span>inscritos</span></div><div><b class="hot">${pr.length}</b><span>presentes</span></div><div><b>${ps.length - pr.length}</b><span>aguardando</span></div><div><b>${tx}%</b><span>taxa de presença</span></div><div><b>${ps.filter(x => x.face).length}</b><span>com rosto cadastrado</span></div>`;
+  const hs = {}; pr.forEach(x => { const h = new Date(x.ci.ts).getHours(); hs[h] = (hs[h]||0) + 1; });
+  $('#b-hora').innerHTML = barras(Object.keys(hs).map(Number).sort((a,b) => a-b).map(h => [String(h).padStart(2,'0') + 'h', hs[h]]), Math.max(0, ...Object.values(hs)), true);
+  const ms = {}; pr.forEach(x => ms[x.ci.modo] = (ms[x.ci.modo]||0) + 1);
+  $('#b-modo').innerHTML = barras(Object.entries(ms).sort((a,b) => b[1]-a[1]).map(([k, v]) => [MODO[k], v]), Math.max(0, ...Object.values(ms)));
+  const em = {}; ps.forEach(x => { const k = x.empresa || 'Sem empresa'; em[k] = em[k] || [0,0]; em[k][1]++; if(x.ci) em[k][0]++; });
+  $('#b-emp').innerHTML = barras(Object.entries(em).sort((a,b) => b[1][1]-a[1][1]).slice(0,8).map(([k, [p, t]]) => [k, p/t*100, `${p}/${t}`]), 100);
+  const id = {}; ps.forEach(x => { const k = x.idade || 'Não informada'; id[k] = (id[k]||0) + 1; });
+  $('#b-idade').innerHTML = barras([...FAIXAS, 'Não informada'].filter(k => id[k]).map(k => [k, id[k]]), Math.max(0, ...Object.values(id)));
+}
+
+/* ---------- relatórios ---------- */
+function opcoes(sel, vals, rot){ const v = sel.value; sel.innerHTML = `<option value="">${rot}</option>` + vals.map(x => `<option>${esc(x)}</option>`).join(''); if(vals.includes(v)) sel.value = v; }
+const uniq = k => [...new Set(ps.map(x => x[k]).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+const hm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+function filtrar(){
+  const v = id => $('#' + id).value, t = CK.norm(v('f-txt')).trim(), td = CK.soDig(v('f-txt'));
+  return ps.filter(x => (!t || CK.norm(x.nome).includes(t) || CK.norm(x.email).includes(t) || (td.length >= 3 && x.cpf.includes(td)))
+    && (!v('f-st') || (v('f-st') === 'p') === !!x.ci) && (!v('f-emp') || x.empresa === v('f-emp')) && (!v('f-set') || x.setor === v('f-set'))
+    && (!v('f-car') || x.cargo === v('f-car')) && (!v('f-ida') || x.idade === v('f-ida')) && (!v('f-modo') || (x.ci && x.ci.modo === v('f-modo')))
+    && (!v('f-orig') || x.origem === v('f-orig')) && (!v('f-de') || (x.ci && hm(x.ci.ts) >= v('f-de'))) && (!v('f-ate') || (x.ci && hm(x.ci.ts) <= v('f-ate'))))
+    .sort((a,b) => a.nome.localeCompare(b.nome));
+}
+const COLS = [['Nome',x=>x.nome],['CPF',x=>x.cpf?CK.fmtCPF(x.cpf):''],['E-mail',x=>x.email],['Empresa',x=>x.empresa],['Cargo',x=>x.cargo],['Setor',x=>x.setor],['Faixa etária',x=>x.idade],
+  ['Status',x=>x.ci?'Presente':'Aguardando'],['Check-in',x=>x.ci?CK.dataHora(x.ci.ts):''],['Modo',x=>x.ci?MODO[x.ci.modo]:''],['Recepcionista',x=>x.ci?x.ci.por:''],['Origem',x=>x.origem==='balcao'?'Na hora':'Pré-cadastro'],['Rosto',x=>x.face?'Sim':'Não']];
+const NA_TELA = ['Nome','Empresa','Cargo','Setor','Faixa etária','Status','Check-in','Modo','Origem'];
+function relatorio(refazer){
+  if(refazer){ opcoes($('#f-emp'), uniq('empresa'), 'Todas'); opcoes($('#f-set'), uniq('setor'), 'Todos'); opcoes($('#f-car'), uniq('cargo'), 'Todos'); opcoes($('#f-ida'), FAIXAS, 'Todas'); }
+  const r = filtrar(), cs = COLS.filter(c => NA_TELA.includes(c[0]));
+  $('#rep-n').textContent = `${r.length} participante${r.length === 1 ? '' : 's'}`;
+  $('#rep-tab').innerHTML = `<thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody>` + r.map(x => '<tr>' +
+    cs.map(c => c[0] === 'Status' ? `<td data-l="${c[0]}"><span class="tag ${x.ci?'ok':'wait'}">${c[1](x)}</span></td>` : `<td data-l="${c[0]}">${esc(c[1](x))}</td>`).join('') +
+    `<td style="white-space:nowrap"><button class="btn ghost" data-etq="${esc(x.id)}" type="button">Etiqueta</button> <button class="btn ghost" data-del="${esc(x.id)}" type="button" aria-label="Excluir ${esc(x.nome)}">Excluir</button></td></tr>`).join('') + '</tbody>';
+}
+$('#filtros').addEventListener('input', () => relatorio()); $('#filtros').addEventListener('change', () => relatorio());
+$('#f-limpar').addEventListener('click', () => { $$('#filtros input, #filtros select').forEach(el => el.value = ''); relatorio(); });
+$('#rep-tab').addEventListener('click', async e => { const b = e.target.closest('button'); if(!b) return; const p = ps.find(x => x.id === (b.dataset.etq || b.dataset.del)); if(!p) return;
+  if(b.dataset.etq) CK.imprimirEtiqueta(p, ev);
+  else if(confirm(`Excluir ${p.nome} e todos os dados dele?`)){ await CK.store.remover(p.id, QUEM); await carregar(); } });
+$('#rep-csv').addEventListener('click', () => { const r = filtrar(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '﻿' + [COLS.map(c => q(c[0])).join(';'), ...r.map(x => COLS.map(c => q(c[1](x))).join(';'))].join('\r\n');
+  CK.baixar(`relatorio-${CK.slug(ev.nome)}.csv`, csv, 'text/csv;charset=utf-8'); CK.store.registrar(ev.id, QUEM, `Relatório exportado (${r.length} linhas)`); });
+$('#rep-pdf').addEventListener('click', () => { const r = filtrar(), cs = COLS.filter(c => ['Nome','Empresa','Cargo','Setor','Status','Check-in','Modo'].includes(c[0]));
+  CK.imprimir(`<div class="prt"><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))} · ${r.length} participantes · ${r.filter(x => x.ci).length} presentes · gerado em ${CK.dataHora(Date.now())}</p><table><thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cs.map(c => `<td>${esc(c[1](x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, '@page{size:A4;margin:12mm}', 'print-report');
+  CK.store.registrar(ev.id, QUEM, 'Relatório impresso'); });
+
+/* ---------- links e QR ---------- */
+function links(){
+  const cad = CK.link('cadastro.html', ev), rec = CK.link('recepcao.html', ev);
+  $('#lk-cad').value = cad; $('#lk-cad-a').href = cad; $('#lk-rec').value = rec; $('#lk-rec-a').href = rec;
+  $('#lk-qr').innerHTML = CK.qrSvg(cad); $('#lk-pin').textContent = ev.pin;
+}
+$('#t-links').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if(b) CK.copiar($('#' + b.dataset.copy).value); });
+$('#cartaz').addEventListener('click', () => { const cad = CK.link('cadastro.html', ev);
+  CK.imprimir(`<div class="poster"><p>Faça sua inscrição</p><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))}</p><div class="pq">${CK.qrSvg(cad)}</div><p>Aponte a câmera do celular para o QR code</p><small>${esc(cad)}</small></div>`, '@page{size:A4;margin:15mm}', 'print-report'); });
+
+/* ---------- configurar evento ---------- */
+function formEvento(){
+  const e = novo ? CK.novoEvento('') : ev;
+  $('#ev-form-tit').textContent = novo ? 'Novo evento' : 'Configurar evento'; $('#ev-cancel').hidden = !novo || !ev;
+  $('#e-nome').value = e.nome; $('#e-data').value = e.data; $('#e-local').value = e.local; $('#e-pin').value = e.pin; $('#e-ret').value = String(e.ret);
+  $('#e-etq').innerHTML = Object.entries(ETQ).map(([k, v]) => `<option value="${k}">${v.l}</option>`).join(''); $('#e-etq').value = e.etq;
+  $('#e-campos').innerHTML = CAMPOS.map(f => { const c = e.campos[f.k], trava = f.k === 'nome' ? ' disabled' : '', semEt = ['nome','cpf','email','idade'].includes(f.k) ? ' disabled' : '';
+    return `<tr><td>${f.l}</td><td><input type="checkbox" data-c="${f.k}" data-a="ex"${c.ex?' checked':''}${trava} aria-label="Exibir ${f.l}"></td><td><input type="checkbox" data-c="${f.k}" data-a="ob"${c.ob?' checked':''}${trava} aria-label="${f.l} obrigatório"></td><td><input type="checkbox" data-c="${f.k}" data-a="et"${c.et?' checked':''}${semEt} aria-label="${f.l} na etiqueta"></td></tr>`; }).join('');
+  ['nome','qr','facial'].forEach(m => $('#m-' + m).checked = !!e.modos[m]); $('#ev-err').textContent = ''; formEvento.base = e; previa();
+}
+function lerForm(){
+  const e = JSON.parse(JSON.stringify(formEvento.base));
+  e.nome = $('#e-nome').value.trim(); e.data = $('#e-data').value; e.local = $('#e-local').value.trim(); e.pin = CK.soDig($('#e-pin').value); e.etq = $('#e-etq').value; e.ret = +$('#e-ret').value;
+  $$('#e-campos input').forEach(i => { e.campos[i.dataset.c][i.dataset.a] = i.checked; }); e.campos.nome = {ex:true, ob:true, et:true};
+  CAMPOS.forEach(f => { const c = e.campos[f.k]; if(!c.ex){ c.ob = false; c.et = false; } });
+  ['nome','qr','facial'].forEach(m => e.modos[m] = $('#m-' + m).checked); return e;
+}
+function previa(){ const e = lerForm(); if(!e.nome) e.nome = 'Novo evento';
+  const p = ps.find(x => x.empresa && x.cargo) || {nome:'Mariana Oliveira', empresa:'Tecnova Sistemas', cargo:'Gerente', setor:'TI', cod:'ABCD2345'};
+  $('#etq-prev').innerHTML = CK.labelHTML(p, e); }
+$('#ev-form').addEventListener('input', previa); $('#ev-form').addEventListener('change', previa);
+$('#ev-cancel').addEventListener('click', () => { novo = false; aba = 'painel'; render(); });
+$('#ev-form').addEventListener('submit', async e => { e.preventDefault(); const x = lerForm();
+  if(!x.nome){ $('#ev-err').textContent = 'Dê um nome ao evento'; return; }
+  if(x.pin.length < 4){ $('#ev-err').textContent = 'O PIN precisa ter de 4 a 6 números'; return; }
+  if(!x.modos.nome && !x.modos.qr && !x.modos.facial){ $('#ev-err').textContent = 'Ligue pelo menos um modo de check-in'; return; }
+  if(novo) x.slug = CK.slug(x.nome) + '-' + Math.random().toString(36).slice(2,6);
+  await CK.store.salvarEvento(x, QUEM); ev = x; sessionStorage.setItem('ck_admin_ev', x.id);
+  const era = novo; novo = false; aba = era ? 'links' : 'evento'; await carregar(); CK.toast(era ? 'Evento criado. Os links já estão prontos.' : 'Evento salvo'); });
+
+/* ---------- dados e LGPD ---------- */
+async function dados(){ const ls = await CK.store.logs(ev.id);
+  $('#log').innerHTML = ls.slice(0,100).map(l => `<li><time>${CK.dataHora(l.ts)}</time><span><b>${esc(l.quem)}</b> · ${esc(l.acao)}</span></li>`).join('') || '<li>Nada registrado</li>'; }
+$('#d-bio').addEventListener('click', async () => { const n = ps.filter(x => x.face).length; if(!n){ CK.toast('Nenhuma biometria neste evento'); return; }
+  if(!confirm(`Apagar a biometria de ${n} participante(s) deste evento?`)) return; await CK.store.apagarBiometrias(ev.id, QUEM); await carregar(); CK.toast('Biometrias apagadas'); });
+$('#d-anon').addEventListener('click', async () => { if(!confirm('Anonimizar este evento? Nome, CPF, e-mail e biometria serão removidos. Os números do relatório continuam.')) return;
+  await CK.store.anonimizar(ev.id, QUEM); await carregar(); CK.toast('Evento anonimizado'); });
+$('#d-exp').addEventListener('click', async () => { CK.baixar(`backup-checkin-${CK.hoje()}.json`, JSON.stringify(await CK.store.exportar()), 'application/json'); CK.store.registrar(ev.id, QUEM, 'Backup exportado'); });
+$('#d-imp').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return;
+  try { await CK.store.importar(JSON.parse(await f.text())); ev = null; await carregar(); CK.toast('Backup importado'); } catch(x){ CK.toast('Arquivo de backup inválido'); } e.target.value = ''; });
+$('#d-demo').addEventListener('click', async () => { if(!confirm('Substituir tudo pelos dados de exemplo?')) return; await CK.store.recriarDemo(); ev = null; aba = 'painel'; await carregar(); CK.toast('Dados de exemplo recriados'); });
+$('#d-zero').addEventListener('click', async () => { if(!confirm('Apagar todos os eventos e participantes deste navegador?')) return; await CK.store.apagarTudo(); ev = null; aba = 'painel'; await carregar(); CK.toast('Tudo apagado'); });
+
+iniciar();
+}
+</script>
+</body>
+</html>
