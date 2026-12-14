@@ -1,7 +1,6 @@
 /* Check-in de eventos — núcleo compartilhado (BFLAB)
- * Camada de dados: nesta versão de teste os dados ficam no localStorage do navegador.
- * Todas as funções de CK.store são assíncronas para que a troca pelo Supabase
- * não exija mudar as telas: basta reescrever CK.store com as mesmas funções.
+ * Camada de dados: sem config.js os dados ficam no navegador (demo);
+ * com config.js preenchido, tudo vai para o Supabase (supabase/schema.sql).
  */
 (() => {
 const CK = window.CK = {};
@@ -74,29 +73,53 @@ function seed(){
   return {v:1, ev:[ev], p, log:[{ts:Date.now(), ev:ev.id, quem:'Sistema', acao:'Dados de exemplo criados'}]};
 }
 
-/* ---------- camada de dados (demo: localStorage) ---------- */
+/* ---------- camada de dados ----------
+ * Duas implementações com as mesmas funções:
+ *  - demo: localStorage do navegador (sem config.js)
+ *  - supabase: banco na nuvem, tudo via funções RPC (config.js preenchido)
+ * Público: eventoPublico, inscrever | Recepção (PIN): recEntrar, recParticipantes, recCheckin, recInscrever, recRegistrar
+ * Admin: admSessao, admLogin, admCriarConta, admSair, eventos, salvarEvento, participantes, remover, apagarBiometrias, anonimizar, registrar, logs
+ */
+const semPin = ev => { if(!ev) return null; const x={...ev}; delete x.pin; return x; };
+
+/* ----- demo (localStorage) ----- */
 const raw = {
   ler(){ try { const s=localStorage.getItem(CK.KEY); if(s){ const d=JSON.parse(s); if(d && Array.isArray(d.ev) && Array.isArray(d.p)) return d; } } catch(e){} return null; },
   gravar(d){ try { localStorage.setItem(CK.KEY, JSON.stringify(d)); } catch(e){ CK.toast('Não foi possível salvar neste navegador'); throw e; } }
 };
 const db = () => { let d=raw.ler(); if(!d){ d=seed(); raw.gravar(d); } d.log=d.log||[]; return d; };
 const registrar = (d, evId, quem, acao) => { d.log.unshift({ts:Date.now(), ev:evId, quem:quem||'Sistema', acao}); if(d.log.length>1000) d.log.length=1000; };
-
-CK.store = {
+const evPorPin = (d, slug, pin) => { const e=d.ev.find(x=>x.slug===slug); if(!e) throw new Error('Evento não encontrado'); if(String(e.pin)!==String(pin||'').trim()) throw new Error('PIN incorreto'); return e; };
+const inserir = (d, e, dados, origem, quem) => {
+  const nome=String(dados.nome||'').trim(); if(!nome) throw new Error('Preencha o nome completo');
+  const cpf=CK.soDig(dados.cpf);
+  if(cpf && d.p.some(x=>x.ev===e.id && x.cpf===cpf)) throw new Error('Este CPF já está inscrito neste evento');
+  const face = e.modos.facial && origem==='pre' && Array.isArray(dados.face) && dados.face.length===128 ? dados.face : null;
+  const p={id:CK.uid(), ev:e.id, cod:CK.codigo(), ...CK.vazio(), ...dados, nome, cpf, origem, em:Date.now(), lgpd:{priv:Date.now(), bio:face?Date.now():null}, face, ci:null};
+  d.p.push(p); registrar(d, e.id, quem, (origem==='balcao'?'Cadastro na recepção: ':'Inscrição: ')+nome+(face?' (com rosto)':'')); return p;
+};
+const storeDemo = {
   modo: 'demo',
+  async eventoPublico(slug){ return semPin(db().ev.find(e=>e.slug===slug)); },
+  async inscrever(slug, dados){ const d=db(); const e=d.ev.find(x=>x.slug===slug); if(!e) throw new Error('Evento não encontrado');
+    const p=inserir(d, e, dados, 'pre', 'Participante'); raw.gravar(d); return {id:p.id, cod:p.cod, nome:p.nome, face:!!p.face}; },
+  async recEntrar(slug, pin, quem){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem||'Recepção', 'Entrou na recepção'); raw.gravar(d); return semPin(e); },
+  async recParticipantes(slug, pin){ const d=db(); const e=evPorPin(d, slug, pin); return d.p.filter(x=>x.ev===e.id); },
+  async recCheckin(slug, pin, id, modo, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=d.p.find(x=>x.id===id && x.ev===e.id); if(!p) throw new Error('Participante não encontrado');
+    if(p.ci) return {p, ja:true};
+    p.ci={ts:Date.now(), modo, por:por||'Recepção'}; registrar(d, e.id, por, `Check-in de ${p.nome} (${CK.MODO[modo]})`); raw.gravar(d); return {p, ja:false}; },
+  async recInscrever(slug, pin, dados, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=inserir(d, e, dados, 'balcao', por||'Recepção'); raw.gravar(d); return p; },
+  async recRegistrar(slug, pin, quem, acao){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem, acao); raw.gravar(d); },
+  async admSessao(){ return sessionStorage.getItem('ck_admin')==='1' ? {admin:true, email:'Admin'} : null; },
+  async admLogin(email, senha){ if(senha!==CK.SENHA_ADMIN_DEMO) throw new Error('Senha incorreta'); sessionStorage.setItem('ck_admin','1'); return {admin:true, email:'Admin'}; },
+  async admCriarConta(){ throw new Error('Na versão sem servidor use a senha de teste'); },
+  async admSair(){ sessionStorage.removeItem('ck_admin'); },
   async eventos(){ return db().ev.slice().sort((a,b)=>(b.criado||0)-(a.criado||0)); },
-  async evento(slugOuId){ return db().ev.find(e => e.slug===slugOuId || e.id===slugOuId) || null; },
   async salvarEvento(ev, quem){ const d=db(); const i=d.ev.findIndex(x=>x.id===ev.id);
     if(i<0){ if(d.ev.some(x=>x.slug===ev.slug)) ev.slug += '-' + Math.random().toString(36).slice(2,5); d.ev.push(ev); registrar(d,ev.id,quem,'Evento criado: '+ev.nome); }
     else { d.ev[i]=ev; registrar(d,ev.id,quem,'Evento alterado'); }
     raw.gravar(d); return ev; },
   async participantes(evId){ return db().p.filter(x=>x.ev===evId); },
-  async inscrever(p, quem){ const d=db();
-    if(p.cpf && d.p.some(x=>x.ev===p.ev && x.cpf===p.cpf)) throw new Error('Este CPF já está inscrito neste evento');
-    d.p.push(p); registrar(d,p.ev,quem||'Participante',(p.origem==='balcao'?'Cadastro na recepção: ':'Inscrição: ')+p.nome+(p.face?' (com rosto)':'')); raw.gravar(d); return p; },
-  async checkin(id, modo, por){ const d=db(); const p=d.p.find(x=>x.id===id); if(!p) throw new Error('Participante não encontrado');
-    if(p.ci) return {p, ja:true};
-    p.ci={ts:Date.now(), modo, por:por||'Recepção'}; registrar(d,p.ev,por,`Check-in de ${p.nome} (${CK.MODO[modo]})`); raw.gravar(d); return {p, ja:false}; },
   async remover(id, quem){ const d=db(); const p=d.p.find(x=>x.id===id); if(!p) return; d.p=d.p.filter(x=>x!==p); registrar(d,p.ev,quem,'Participante excluído: '+p.nome); raw.gravar(d); },
   async apagarBiometrias(evId, quem){ const d=db(); let n=0; d.p.forEach(x=>{ if(x.ev===evId && x.face){ x.face=null; n++; } }); registrar(d,evId,quem,`Biometrias apagadas (${n})`); raw.gravar(d); return n; },
   async anonimizar(evId, quem){ const d=db(); let i=0; d.p.forEach(x=>{ if(x.ev===evId){ x.nome='Participante '+(++i); x.cpf=''; x.email=''; x.face=null; } }); registrar(d,evId,quem,'Participantes anonimizados'); raw.gravar(d); },
@@ -107,8 +130,54 @@ CK.store = {
   async recriarDemo(){ raw.gravar(seed()); },
   async apagarTudo(){ raw.gravar({v:1, ev:[], p:[], log:[{ts:Date.now(), ev:null, quem:'Admin', acao:'Tudo apagado'}]}); }
 };
-/* avisa a página quando outra aba (cadastro, recepção, admin) mudar os dados */
-CK.aoMudar = fn => window.addEventListener('storage', e => { if(e.key===CK.KEY) fn(); });
+
+/* ----- Supabase (nuvem) ----- */
+function storeSupabase(cfg){
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+  const msg = m => /fetch|network|load failed/i.test(m||'') ? 'Sem conexão com o servidor. Confira a internet.' : (m||'Erro no servidor');
+  const rpc = async (fn, args) => { let r; try { r = await sb.rpc(fn, args||{}); } catch(e){ throw new Error(msg(e.message)); }
+    if(r.error) throw new Error(msg(r.error.message)); return r.data; };
+  const eu = () => rpc('ck_adm_eu');
+  return {
+    modo: 'supabase',
+    eventoPublico: slug => rpc('ck_evento_publico', {p_slug:slug}),
+    inscrever: (slug, dados) => rpc('ck_inscrever', {p_slug:slug, p_dados:dados}),
+    recEntrar: (slug, pin, quem) => rpc('ck_rec_entrar', {p_slug:slug, p_pin:pin, p_quem:quem}),
+    recParticipantes: (slug, pin) => rpc('ck_rec_participantes', {p_slug:slug, p_pin:pin}),
+    recCheckin: (slug, pin, id, modo, por) => rpc('ck_rec_checkin', {p_slug:slug, p_pin:pin, p_id:id, p_modo:modo, p_por:por}),
+    recInscrever: (slug, pin, dados, por) => rpc('ck_rec_inscrever', {p_slug:slug, p_pin:pin, p_dados:dados, p_por:por}),
+    recRegistrar: (slug, pin, quem, acao) => rpc('ck_rec_registrar', {p_slug:slug, p_pin:pin, p_quem:quem, p_acao:acao}),
+    async admSessao(){ const {data} = await sb.auth.getSession(); return data && data.session ? eu() : null; },
+    async admLogin(email, senha){ const {error} = await sb.auth.signInWithPassword({email, password:senha});
+      if(error) throw new Error(/invalid login/i.test(error.message) ? 'E-mail ou senha incorretos' : /not confirmed/i.test(error.message) ? 'Confirme o e-mail antes de entrar (veja sua caixa de entrada)' : msg(error.message));
+      return eu(); },
+    async admCriarConta(email, senha){ const {data, error} = await sb.auth.signUp({email, password:senha, options:{emailRedirectTo: location.href.split('?')[0]}});
+      if(error) throw new Error(msg(error.message)); return data && data.session ? eu() : {confirmar:true}; },
+    admSair: () => sb.auth.signOut(),
+    eventos: () => rpc('ck_adm_eventos'),
+    salvarEvento: ev => { const x={...ev}; if(!/^[0-9a-f-]{36}$/.test(x.id||'')) delete x.id; return rpc('ck_adm_salvar_evento', {p_ev:x}); },
+    participantes: evId => rpc('ck_adm_participantes', {p_ev:evId}),
+    remover: id => rpc('ck_adm_remover', {p_id:id}),
+    apagarBiometrias: evId => rpc('ck_adm_apagar_bio', {p_ev:evId}),
+    anonimizar: evId => rpc('ck_adm_anonimizar', {p_ev:evId}),
+    registrar: (evId, quem, acao) => rpc('ck_adm_registrar', {p_ev:evId, p_acao:acao}),
+    logs: evId => rpc('ck_adm_logs', {p_ev:evId})
+  };
+}
+
+const CFG = window.CK_CONFIG || {};
+const configurado = !!(CFG.supabaseUrl && CFG.supabaseKey);
+if(configurado && window.supabase && window.supabase.createClient) CK.store = storeSupabase(CFG);
+else if(configurado){ const falha = async () => { throw new Error('Não foi possível carregar a conexão com o servidor. Recarregue a página.'); };
+  CK.store = new Proxy({modo:'supabase'}, {get:(t,k) => k in t ? t[k] : falha}); }
+else CK.store = storeDemo;
+
+/* avisa a página quando os dados mudarem: outra aba (demo) ou a cada 5 s (nuvem) */
+CK.aoMudar = fn => {
+  if(CK.store.modo === 'demo') window.addEventListener('storage', e => { if(e.key===CK.KEY) fn(); });
+  else { setInterval(() => { if(!document.hidden) fn(); }, 5000); document.addEventListener('visibilitychange', () => { if(!document.hidden) fn(); }); }
+};
+document.addEventListener('DOMContentLoaded', () => { if(CK.store.modo !== 'demo') CK.$$('.demo').forEach(d => d.textContent = 'Versão de teste · dados no servidor (Supabase), compartilhados entre aparelhos.'); });
 
 /* ---------- QR, etiqueta e impressão ---------- */
 CK.qrSvg = txt => { if(typeof qrcode!=='function') return '<svg viewBox="0 0 10 10"><text x="1" y="6" font-size="3">QR</text></svg>';

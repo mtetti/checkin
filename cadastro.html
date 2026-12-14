@@ -79,6 +79,8 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;d
 </div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="assets/core.js"></script>
 <script>
 {
@@ -93,7 +95,8 @@ function limpar(){
 }
 
 async function iniciar(){
-  ev = await CK.store.evento(CK.param('e') || '');
+  try { ev = await CK.store.eventoPublico(CK.param('e') || ''); }
+  catch(x){ $('#nao-achei h1').textContent = 'Sem conexão'; $('#nao-achei p').textContent = x.message; $('#nao-achei').hidden = false; return; }
   if(!ev){ $('#nao-achei').hidden = false; return; }
   document.title = 'Inscrição · ' + ev.nome;
   $('#ev-nome').textContent = ev.nome;
@@ -115,14 +118,13 @@ $('#form').addEventListener('submit', async e => {
   const querRosto = ev.modos.facial && $('#bio').checked;
   if(querRosto && !selfie) erros.push('Tire a selfie ou desmarque a entrada pelo rosto');
   if(erros.length){ $('#err').textContent = erros[0]; return; }
-  const p = {id:CK.uid(), ev:ev.id, cod:CK.codigo(), ...CK.vazio(), ...d, origem:'pre', em:Date.now(),
-             lgpd:{priv:Date.now(), bio:querRosto ? Date.now() : null}, face:querRosto ? selfie : null, ci:null};
-  $('#btn-enviar').disabled = true;
-  try { await CK.store.inscrever(p); }
-  catch(x){ $('#err').textContent = x.message; $('#btn-enviar').disabled = false; return; }
-  $('#btn-enviar').disabled = false;
-  $('#cred-qr').innerHTML = CK.qrSvg(CK.qrTxt(p));
-  $('#cred-nome').textContent = p.nome; $('#cred-cod').textContent = p.cod; $('#cred-face').hidden = !p.face;
+  $('#btn-enviar').disabled = true; $('#btn-enviar').textContent = 'Enviando…';
+  let r;
+  try { r = await CK.store.inscrever(ev.slug, {...d, face: querRosto ? selfie : null}); }
+  catch(x){ $('#err').textContent = x.message; return; }
+  finally { $('#btn-enviar').disabled = false; $('#btn-enviar').textContent = 'Confirmar inscrição'; }
+  $('#cred-qr').innerHTML = CK.qrSvg(CK.qrTxt(r));
+  $('#cred-nome').textContent = r.nome; $('#cred-cod').textContent = r.cod; $('#cred-face').hidden = !r.face;
   $('#box').hidden = true; $('#done').hidden = false; window.scrollTo(0,0);
 });
 $('#btn-nova').addEventListener('click', () => { $('#done').hidden = true; limpar(); $('#box').hidden = false; });

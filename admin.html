@@ -62,10 +62,13 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
 <main class="wrap page">
   <form class="card gate" id="gate" hidden novalidate>
     <h2>Entrar no painel</h2>
+    <label class="fld" id="g-email-box"><span>E-mail</span><input id="g-email" type="email" autocomplete="username"></label>
     <label class="fld"><span>Senha</span><input id="g-senha" type="password" autocomplete="current-password"></label>
-    <p class="mut small" style="margin:0">Senha da versão de teste: <code>bflab2026</code>. Na versão final, cada cliente terá login próprio.</p>
+    <p class="mut small" style="margin:0" id="g-dica">Senha da versão de teste: <code>bflab2026</code>. Na versão final, cada cliente terá login próprio.</p>
     <p class="err" id="g-err" role="alert"></p>
-    <button class="btn hot big" type="submit">Entrar</button>
+    <button class="btn hot big" type="submit" id="g-entrar">Entrar</button>
+    <button class="btn ghost" type="button" id="g-criar" hidden>Criar conta</button>
+    <button class="btn ghost" type="button" id="g-sair" hidden>Sair desta conta</button>
   </form>
 
   <div id="app" hidden>
@@ -177,8 +180,8 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
             <h3>Dados deste evento</h3>
             <p class="mut small">Na versão final isso acontece sozinho no prazo de retenção.</p>
             <div class="actions"><button class="btn ghost" id="d-bio" type="button">Apagar biometrias</button><button class="btn ghost" id="d-anon" type="button">Anonimizar participantes</button></div>
-            <h3 style="margin-top:22px">Versão de teste</h3>
-            <div class="actions" style="margin-top:10px">
+            <h3 style="margin-top:22px" class="so-demo">Versão de teste</h3>
+            <div class="actions so-demo" style="margin-top:10px">
               <button class="btn ghost" id="d-exp" type="button">Exportar backup</button>
               <label class="btn ghost" style="cursor:pointer">Importar backup<input type="file" id="d-imp" accept=".json,application/json" hidden></label>
               <button class="btn ghost" id="d-demo" type="button">Recriar dados de exemplo</button>
@@ -197,23 +200,53 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="assets/core.js"></script>
 <script>
 {
 const {$, $$, esc, MODO, CAMPOS, FAIXAS, ETQ} = CK;
-const QUEM = 'Admin';
+const NUVEM = CK.store.modo !== 'demo';
+let QUEM = 'Admin';
 let eventos = [], ev = null, ps = [], aba = 'painel', novo = false;
 
 /* ---------- acesso ---------- */
-function iniciar(){ if(sessionStorage.getItem('ck_admin') === '1') entrar(); else { $('#gate').hidden = false; $('#g-senha').focus(); } }
-$('#gate').addEventListener('submit', e => { e.preventDefault();
-  if($('#g-senha').value !== CK.SENHA_ADMIN_DEMO){ $('#g-err').textContent = 'Senha incorreta'; return; }
-  sessionStorage.setItem('ck_admin', '1'); entrar(); });
-$('#sair').addEventListener('click', () => { sessionStorage.removeItem('ck_admin'); location.reload(); });
-function entrar(){ $('#gate').hidden = true; $('#app').hidden = false; $('#evbar').hidden = false; carregar(); CK.aoMudar(() => carregar(true)); }
+async function iniciar(){
+  $('#g-email-box').hidden = !NUVEM; $('#g-criar').hidden = !NUVEM;
+  CK.$$('.so-demo').forEach(el => el.hidden = NUVEM);
+  if(NUVEM) $('#g-dica').textContent = 'Primeira vez? Digite e-mail e senha e clique em Criar conta. A primeira conta vira administradora.';
+  let s = null; try { s = await CK.store.admSessao(); } catch(x){ $('#g-err').textContent = x.message; }
+  if(s && s.admin){ entrar(s); return; }
+  if(s && !s.admin){ $('#g-err').textContent = `A conta ${s.email || ''} não tem acesso de administrador.`; $('#g-sair').hidden = false; }
+  $('#gate').hidden = false; (NUVEM ? $('#g-email') : $('#g-senha')).focus();
+}
+async function acessar(criar){
+  const email = $('#g-email').value.trim(), senha = $('#g-senha').value;
+  if(NUVEM && !email){ $('#g-err').textContent = 'Digite o e-mail'; return; }
+  if(!senha){ $('#g-err').textContent = 'Digite a senha'; return; }
+  if(criar && senha.length < 8){ $('#g-err').textContent = 'Use uma senha com pelo menos 8 caracteres'; return; }
+  $('#g-err').textContent = ''; $('#g-entrar').disabled = $('#g-criar').disabled = true;
+  try {
+    const s = criar ? await CK.store.admCriarConta(email, senha) : await CK.store.admLogin(email, senha);
+    if(s && s.confirmar){ $('#g-err').textContent = 'Conta criada. Confirme pelo link que chegou no seu e-mail e depois clique em Entrar.'; return; }
+    if(s && s.admin){ entrar(s); return; }
+    $('#g-err').textContent = 'Esta conta não tem acesso de administrador.'; $('#g-sair').hidden = false;
+  } catch(x){ $('#g-err').textContent = x.message; }
+  finally { $('#g-entrar').disabled = $('#g-criar').disabled = false; }
+}
+$('#gate').addEventListener('submit', e => { e.preventDefault(); acessar(false); });
+$('#g-criar').addEventListener('click', () => acessar(true));
+$('#g-sair').addEventListener('click', async () => { await CK.store.admSair(); location.reload(); });
+$('#sair').addEventListener('click', async () => { await CK.store.admSair(); location.reload(); });
+function entrar(s){ QUEM = s.email || 'Admin'; $('#gate').hidden = true; $('#app').hidden = false; $('#evbar').hidden = false; carregar(); CK.aoMudar(() => carregar(true)); }
 
 /* ---------- eventos ---------- */
 async function carregar(soDados){
+  try { await carregarDados(); } catch(x){ CK.toast(x.message); if(/Acesso negado/.test(x.message)) location.reload(); return; }
+  if(soDados && aba === 'evento') { render(true); return; }
+  render();
+}
+async function carregarDados(){
   eventos = await CK.store.eventos();
   const sel = CK.param('e') || sessionStorage.getItem('ck_admin_ev');
   ev = eventos.find(e => e.id === (ev && ev.id)) || eventos.find(e => e.slug === sel || e.id === sel) || eventos[0] || null;
@@ -221,8 +254,6 @@ async function carregar(soDados){
   $('#ev-sel').innerHTML = eventos.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');
   if(ev) $('#ev-sel').value = ev.id;
   $('#ev-sel').hidden = !eventos.length;
-  if(soDados && aba === 'evento') { render(true); return; }
-  render();
 }
 $('#ev-sel').addEventListener('change', e => { ev = eventos.find(x => x.id === e.target.value); sessionStorage.setItem('ck_admin_ev', ev.id); novo = false; carregar(); });
 $('#ev-novo').addEventListener('click', () => { novo = true; aba = 'evento'; render(); $('#e-nome').focus(); });
@@ -282,13 +313,13 @@ $('#filtros').addEventListener('input', () => relatorio()); $('#filtros').addEve
 $('#f-limpar').addEventListener('click', () => { $$('#filtros input, #filtros select').forEach(el => el.value = ''); relatorio(); });
 $('#rep-tab').addEventListener('click', async e => { const b = e.target.closest('button'); if(!b) return; const p = ps.find(x => x.id === (b.dataset.etq || b.dataset.del)); if(!p) return;
   if(b.dataset.etq) CK.imprimirEtiqueta(p, ev);
-  else if(confirm(`Excluir ${p.nome} e todos os dados dele?`)){ await CK.store.remover(p.id, QUEM); await carregar(); } });
+  else if(confirm(`Excluir ${p.nome} e todos os dados dele?`)){ try { await CK.store.remover(p.id, QUEM); } catch(x){ CK.toast(x.message); } await carregar(); } });
 $('#rep-csv').addEventListener('click', () => { const r = filtrar(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '﻿' + [COLS.map(c => q(c[0])).join(';'), ...r.map(x => COLS.map(c => q(c[1](x))).join(';'))].join('\r\n');
-  CK.baixar(`relatorio-${CK.slug(ev.nome)}.csv`, csv, 'text/csv;charset=utf-8'); CK.store.registrar(ev.id, QUEM, `Relatório exportado (${r.length} linhas)`); });
+  CK.baixar(`relatorio-${CK.slug(ev.nome)}.csv`, csv, 'text/csv;charset=utf-8'); CK.store.registrar(ev.id, QUEM, `Relatório exportado (${r.length} linhas)`).catch(()=>{}); });
 $('#rep-pdf').addEventListener('click', () => { const r = filtrar(), cs = COLS.filter(c => ['Nome','Empresa','Cargo','Setor','Status','Check-in','Modo'].includes(c[0]));
   CK.imprimir(`<div class="prt"><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))} · ${r.length} participantes · ${r.filter(x => x.ci).length} presentes · gerado em ${CK.dataHora(Date.now())}</p><table><thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cs.map(c => `<td>${esc(c[1](x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, '@page{size:A4;margin:12mm}', 'print-report');
-  CK.store.registrar(ev.id, QUEM, 'Relatório impresso'); });
+  CK.store.registrar(ev.id, QUEM, 'Relatório impresso').catch(()=>{}); });
 
 /* ---------- links e QR ---------- */
 function links(){
@@ -327,17 +358,18 @@ $('#ev-form').addEventListener('submit', async e => { e.preventDefault(); const 
   if(x.pin.length < 4){ $('#ev-err').textContent = 'O PIN precisa ter de 4 a 6 números'; return; }
   if(!x.modos.nome && !x.modos.qr && !x.modos.facial){ $('#ev-err').textContent = 'Ligue pelo menos um modo de check-in'; return; }
   if(novo) x.slug = CK.slug(x.nome) + '-' + Math.random().toString(36).slice(2,6);
-  await CK.store.salvarEvento(x, QUEM); ev = x; sessionStorage.setItem('ck_admin_ev', x.id);
+  try { ev = await CK.store.salvarEvento(x, QUEM); } catch(err){ $('#ev-err').textContent = err.message; return; }
+  sessionStorage.setItem('ck_admin_ev', ev.id);
   const era = novo; novo = false; aba = era ? 'links' : 'evento'; await carregar(); CK.toast(era ? 'Evento criado. Os links já estão prontos.' : 'Evento salvo'); });
 
 /* ---------- dados e LGPD ---------- */
-async function dados(){ const ls = await CK.store.logs(ev.id);
+async function dados(){ let ls = []; try { ls = await CK.store.logs(ev.id); } catch(x){ CK.toast(x.message); }
   $('#log').innerHTML = ls.slice(0,100).map(l => `<li><time>${CK.dataHora(l.ts)}</time><span><b>${esc(l.quem)}</b> · ${esc(l.acao)}</span></li>`).join('') || '<li>Nada registrado</li>'; }
 $('#d-bio').addEventListener('click', async () => { const n = ps.filter(x => x.face).length; if(!n){ CK.toast('Nenhuma biometria neste evento'); return; }
-  if(!confirm(`Apagar a biometria de ${n} participante(s) deste evento?`)) return; await CK.store.apagarBiometrias(ev.id, QUEM); await carregar(); CK.toast('Biometrias apagadas'); });
+  if(!confirm(`Apagar a biometria de ${n} participante(s) deste evento?`)) return; try { await CK.store.apagarBiometrias(ev.id, QUEM); CK.toast('Biometrias apagadas'); } catch(x){ CK.toast(x.message); } await carregar(); });
 $('#d-anon').addEventListener('click', async () => { if(!confirm('Anonimizar este evento? Nome, CPF, e-mail e biometria serão removidos. Os números do relatório continuam.')) return;
-  await CK.store.anonimizar(ev.id, QUEM); await carregar(); CK.toast('Evento anonimizado'); });
-$('#d-exp').addEventListener('click', async () => { CK.baixar(`backup-checkin-${CK.hoje()}.json`, JSON.stringify(await CK.store.exportar()), 'application/json'); CK.store.registrar(ev.id, QUEM, 'Backup exportado'); });
+  try { await CK.store.anonimizar(ev.id, QUEM); CK.toast('Evento anonimizado'); } catch(x){ CK.toast(x.message); } await carregar(); });
+$('#d-exp').addEventListener('click', async () => { CK.baixar(`backup-checkin-${CK.hoje()}.json`, JSON.stringify(await CK.store.exportar()), 'application/json'); CK.store.registrar(ev.id, QUEM, 'Backup exportado').catch(()=>{}); });
 $('#d-imp').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return;
   try { await CK.store.importar(JSON.parse(await f.text())); ev = null; await carregar(); CK.toast('Backup importado'); } catch(x){ CK.toast('Arquivo de backup inválido'); } e.target.value = ''; });
 $('#d-demo').addEventListener('click', async () => { if(!confirm('Substituir tudo pelos dados de exemplo?')) return; await CK.store.recriarDemo(); ev = null; aba = 'painel'; await carregar(); CK.toast('Dados de exemplo recriados'); });
