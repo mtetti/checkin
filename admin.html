@@ -3,23 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin · Check-in</title>
+<meta name="theme-color" content="#0F3D3E">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+<title>Admin · Tô na Lista</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
 .layout{display:flex;min-height:100vh}
-.sidebar{width:236px;flex-shrink:0;background:var(--navy);color:#CBD5E1;padding:24px 16px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
+.sidebar{width:236px;flex-shrink:0;background:var(--pet);color:#C9DCDA;padding:24px 16px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
 .sidebar .brand{padding:0 8px}
 .nav{display:flex;flex-direction:column;gap:4px}
-.nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#CBD5E1;background:none;border:0;font-weight:500;cursor:pointer;text-align:left;width:100%}
-.nav button:hover{background:var(--navy2);color:#fff}
-.nav button.on{background:var(--navy3);color:#fff;font-weight:600}
-.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--navy2)}
-.avatar{width:36px;height:36px;border-radius:50%;background:#F59E0B;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;text-transform:uppercase}
+.nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#C9DCDA;background:none;border:0;font-weight:500;cursor:pointer;text-align:left;width:100%}
+.nav button:hover{background:var(--pet2);color:#fff}
+.nav button.on{background:var(--pet3);color:#fff;font-weight:600}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--pet2)}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FDBA74;color:var(--pet);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;text-transform:uppercase}
 .me-name{color:#fff;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .me-sub{font-size:12px;color:var(--soft)}
-.me button{margin-left:auto;background:none;border:0;color:var(--soft);cursor:pointer;padding:6px;border-radius:8px}.me button:hover{color:#fff;background:var(--navy3)}
+.me button{margin-left:auto;background:none;border:0;color:var(--soft);cursor:pointer;padding:6px;border-radius:8px}.me button:hover{color:#fff;background:var(--pet3)}
 .main-col{flex:1;min-width:0;display:flex;flex-direction:column}
 .main{flex:1;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px;max-width:1320px;width:100%}
 .topbar,.bottomnav{display:none}
@@ -31,12 +34,12 @@
 .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;gap:4px}
 .kpi span{font-size:13px;font-weight:500;color:var(--muted)}
 .kpi b{font-size:30px;font-weight:700;letter-spacing:-.02em}
-.kpi.hero{background:var(--blue-d);border-color:var(--blue-d);color:#fff}.kpi.hero span{color:#DBEAFE}
+.kpi.hero{background:var(--lar);border-color:var(--lar);color:var(--pet-dd)}.kpi.hero span{color:var(--pet-dd)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
 .bars{display:grid;gap:10px;margin-top:14px}
 .bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:13px}
 .bar i{display:block;height:10px;background:var(--line2);border-radius:5px;overflow:hidden}
-.bar i u{display:block;height:100%;background:#93C5FD;border-radius:5px}.bar i u.hot{background:var(--blue)}
+.bar i u{display:block;height:100%;background:#FDBA74;border-radius:5px}.bar i u.hot{background:var(--lar)}
 .bar em{font-style:normal;text-align:right;font-weight:600}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .filters label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -51,7 +54,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 .grid3 label,.ev-form>label:not(.chk){display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
 .sec{font-size:13px;font-weight:700;margin-top:6px;padding-top:14px;border-top:1px solid var(--line2)}
 .camp td:not(:first-child),.camp th:not(:first-child){text-align:center}
-.camp input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+.camp input{width:20px;height:20px;min-height:0;accent-color:var(--lar)}
 .prev{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:20px;display:grid;place-items:center;overflow:auto}
 .prev .label{box-shadow:0 4px 14px rgba(15,23,42,.12);border-radius:4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -59,17 +62,17 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 .log li{padding:9px 0;border-top:1px solid var(--line2);display:flex;gap:12px}.log li:first-child{border-top:0}.log time{color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
 .lk{display:grid;gap:12px;align-content:start}.lk .row{display:flex;gap:8px;flex-wrap:wrap}.lk .row input{flex:1 1 240px;font-size:14px}
 .qrbox{width:200px;background:#fff;padding:12px;border-radius:14px;border:1px solid var(--line)}
-.pinbig{font-size:40px;font-weight:800;letter-spacing:.2em;color:var(--blue-d)}
+.pinbig{font-size:40px;font-weight:800;letter-spacing:.2em;color:var(--lar-d)}
 .vazio{text-align:center;display:grid;gap:12px;justify-items:center;padding:48px 20px}
 @media (max-width:900px){
   .sidebar{display:none}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:20}
-  .topbar .brand{font-size:17px}
-  .topbar button{background:none;border:0;color:#CBD5E1;padding:8px;cursor:pointer}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pet);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:20}
+  .topbar .brand .logo{height:34px}
+  .topbar button{background:none;border:0;color:#C9DCDA;padding:8px;cursor:pointer}
   .main{padding:16px 16px 100px;gap:16px}
   .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:30}
   .bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;justify-content:center;font-size:11px;font-weight:500;color:var(--muted);background:none;border:0;cursor:pointer}
-  .bottomnav button.on{color:var(--blue-d);font-weight:600}
+  .bottomnav button.on{color:var(--lar-d);font-weight:600}
   .evpick{width:100%}.evpick select{flex:1;min-width:0;max-width:none}
   .kpi{padding:14px}.kpi b{font-size:24px}
   #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -79,7 +82,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 <body>
 <form class="login" id="gate" hidden novalidate>
   <div class="login-box">
-    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Check-in</div>
+    <div class="brand"><img class="logo" src="assets/logo/logo.svg" alt="Tô na Lista" width="124" height="34"></div>
     <h2>Painel do organizador</h2>
     <label class="fld" id="g-email-box"><span>E-mail</span><input id="g-email" type="email" autocomplete="username"></label>
     <label class="fld"><span>Senha</span><input id="g-senha" type="password" autocomplete="current-password"></label>
@@ -93,12 +96,12 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 
 <div class="layout" id="app" hidden>
   <aside class="sidebar">
-    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>Check-in<small>BFLAB + Mtetti</small></span></div>
+    <div class="brand"><img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="124" height="34"><small>BFLAB + Mtetti</small></div>
     <nav class="nav" id="tabs"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Painel</button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Relatórios</button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg>Links e QR</button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configurar</button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Dados e LGPD</button></nav>
     <div class="me"><div class="avatar" id="me-av">A</div><div style="min-width:0"><div class="me-name" id="me-nome">Admin</div><div class="me-sub">Administrador</div></div><button id="sair" type="button" title="Sair" aria-label="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button></div>
   </aside>
   <div class="main-col">
-    <header class="topbar"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Check-in</div><button id="sair-m" type="button" aria-label="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button></header>
+    <header class="topbar"><div class="brand"><img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="124" height="34"></div><button id="sair-m" type="button" aria-label="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button></header>
     <div class="demo">Versão de teste · dados fictícios</div>
     <main class="main">
       <div class="page-head">
@@ -356,7 +359,7 @@ function links(){
 }
 $('#t-links').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if(b) CK.copiar($('#' + b.dataset.copy).value); });
 $('#cartaz').addEventListener('click', () => { const cad = CK.link('cadastro.html', ev);
-  CK.imprimir(`<div class="poster"><p>Faça sua inscrição</p><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))}</p><div class="pq">${CK.qrSvg(cad)}</div><p>Aponte a câmera do celular para o QR code</p><small>${esc(cad)}</small></div>`, '@page{size:A4;margin:15mm}', 'print-report'); });
+  CK.imprimir(`<div class="poster"><p>Faça sua inscrição</p><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))}</p><div class="pq">${CK.qrSvg(cad)}</div><p>Aponte a câmera do celular para o QR code</p><small>${esc(cad)}</small><img class="pl" src="assets/logo/logo.svg" alt="Tô na Lista"></div>`, '@page{size:A4;margin:15mm}', 'print-report'); });
 
 /* ---------- configurar evento ---------- */
 function formEvento(){

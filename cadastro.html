@@ -3,16 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inscrição no evento</title>
+<meta name="theme-color" content="#0F3D3E">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+<meta name="description" content="Faça sua inscrição e receba seu QR code de entrada.">
+<meta property="og:title" content="Inscrição no evento · Tô na Lista">
+<meta property="og:description" content="Faça sua inscrição e receba seu QR code de entrada.">
+<meta property="og:image" content="https://mtetti.github.io/checkin/assets/logo/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<title>Inscrição no evento · Tô na Lista</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.hero{background:var(--navy);color:#fff;padding:22px 0 76px}
+.hero{background:var(--pet);color:#fff;padding:22px 0 76px}
 .hero .brand{margin-bottom:26px}
-.hero p.k{margin:0 0 6px;color:#93C5FD;font-size:13px;font-weight:600}
+.hero p.k{margin:0 0 6px;color:#FDBA74;font-size:13px;font-weight:600}
 .hero h1{font-size:28px;color:#fff}
-.hero #ev-sub{margin:8px 0 0;color:#CBD5E1}
+.hero #ev-sub{margin:8px 0 0;color:#C9DCDA}
 .cad{padding:26px;margin-top:-52px;box-shadow:0 10px 30px rgba(15,23,42,.08)}
 @media(max-width:600px){.hero h1{font-size:24px}.cad{padding:20px}}
 #form{display:grid;gap:14px;margin-top:22px}
@@ -25,7 +35,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;d
 #form{margin-top:4px!important}
 .selfie{position:relative;background:#000;aspect-ratio:3/4;border-radius:16px;overflow:hidden;max-height:62vh;margin:0 auto}
 .selfie video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.selfie .oval{position:absolute;left:50%;top:46%;width:62%;aspect-ratio:3/4;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 999px #06222ed0;border:4px solid #fff;transition:border-color .2s}
+.selfie .oval{position:absolute;left:50%;top:46%;width:62%;aspect-ratio:3/4;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 999px #072a2bd0;border:4px solid #fff;transition:border-color .2s}
 .selfie .oval.good{border-color:#45d79a}
 .selfie .prog{position:absolute;left:12px;right:12px;bottom:12px;height:8px;background:#ffffff33;border-radius:9px;overflow:hidden}
 .selfie .prog u{display:block;height:100%;width:0;background:#45d79a;transition:width .25s}
@@ -35,7 +45,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;d
 <body>
 <div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>
 <header class="hero"><div class="wrap narrow">
-  <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Check-in</div>
+  <div class="brand"><img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="124" height="34"></div>
   <p class="k">Inscrição no evento</p>
   <h1 id="ev-nome"></h1>
   <p id="ev-sub"></p>
@@ -55,7 +65,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;d
       <label class="chk"><input type="checkbox" id="priv"> <span>Li e aceito o <a href="#aviso" id="lnk-aviso">aviso de privacidade</a></span></label>
       <div class="aviso" id="aviso" hidden>
         <p><b>Para que usamos seus dados:</b> identificar você na entrada do evento, imprimir seu crachá e gerar a lista de presença para o organizador.</p>
-        <p><b>Quem trata:</b> o organizador do evento (controlador) e a plataforma de check-in (operadora).</p>
+        <p><b>Quem trata:</b> o organizador do evento (controlador) e a plataforma Tô na Lista (operadora).</p>
         <p><b>Por quanto tempo:</b> os dados são apagados ou anonimizados <span id="ret">30</span> dias após o evento.</p>
         <p style="margin:0"><b>Seus direitos:</b> você pode pedir acesso, correção ou exclusão pelo canal do organizador. Texto de exemplo da versão de teste.</p>
       </div>
@@ -72,7 +82,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;d
 
   <div class="card cad cred" id="done" hidden>
     <div class="ok-ico">✓</div>
-    <h2>Inscrição confirmada</h2>
+    <h2>Pronto, você tá na lista!</h2>
     <p class="mut" style="margin:0">Mostre este QR code na recepção. Na versão final, ele chega por e-mail.</p>
     <div class="qr" id="cred-qr"></div>
     <b id="cred-nome" style="font-size:20px"></b>
@@ -80,7 +90,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;d
     <span class="tag ok" id="cred-face" hidden>Entrada pelo rosto ativada</span>
     <button class="btn ghost" id="btn-nova" type="button" style="margin-top:10px">Fazer outra inscrição</button>
   </div>
-  <p class="foot">Check-in de eventos · BFLAB + Mtetti</p>
+  <p class="foot">Tô na Lista · BFLAB + Mtetti</p>
 </main>
 
 <dialog id="dlg-selfie"><div class="dlg">

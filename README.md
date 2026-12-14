@@ -1,4 +1,6 @@
-# Check-in de eventos · BFLAB + Mtetti
+<img src="assets/logo/logo.svg" alt="Tô na Lista" height="56">
+
+# Tô na Lista · BFLAB + Mtetti
 
 Sistema web de check-in e credenciamento para eventos: cadastro público, recepção com 3 modos de check-in (nome/CPF, QR code e reconhecimento facial), impressão de etiqueta e relatórios.
 
@@ -64,3 +66,15 @@ assets/style.css  estilos compartilhados
 
 ---
 BFLAB · protótipo de teste
+
+## Marca
+
+- Nome: **Tô na Lista** (sempre separado e com acento). Domínios escolhidos: `tonalista.events` e `tonalista.net.br`.
+- Cores: petróleo `#0F3D3E` e laranja `#F97316` (cores da Mtetti), creme `#FFEDD5` de apoio.
+- Logo: crachá pendurado num cordão em forma de check. Arquivos em `assets/logo/`, com o texto já convertido em curvas (não depende de fonte instalada):
+  - `logo.svg` (fundo claro) e `logo-branco.svg` (fundo escuro)
+  - `icone.svg` e `icone-branco.svg` (só o crachá)
+  - `app-icone.svg`, `favicon.svg`, `apple-touch-icon.png`, `icone-192.png`, `icone-512.png`
+  - `og.png`: prévia do link no WhatsApp e redes (1200×630)
+- Fonte do logo: Bricolage Grotesque (SIL Open Font License). A interface usa Inter.
+

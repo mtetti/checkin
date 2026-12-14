@@ -1,4 +1,4 @@
-/* Check-in de eventos — núcleo compartilhado (BFLAB)
+/* Tô na Lista — núcleo compartilhado (BFLAB)
  * Camada de dados: sem config.js os dados ficam no navegador (demo);
  * com config.js preenchido, tudo vai para o Supabase (supabase/schema.sql).
  */
@@ -191,7 +191,9 @@ CK.labelHTML = (p, ev) => { const e=CK.ETQ[ev.etq]||CK.ETQ['90x50'], c=ev.campos
 function areaImpressao(){ let a=CK.$('#print-area'); if(!a){ a=document.createElement('div'); a.id='print-area'; document.body.appendChild(a); }
   let s=CK.$('#page-style'); if(!s){ s=document.createElement('style'); s.id='page-style'; document.head.appendChild(s); } return [a,s]; }
 CK.imprimir = (html, page, cls) => { const [a,s]=areaImpressao(); s.textContent=page; a.innerHTML=html; document.body.classList.add(cls);
-  setTimeout(()=>{ try{ window.print(); }catch(e){ CK.toast('Impressão indisponível aqui'); } },60); };
+  // espera as imagens (logo do cartaz) carregarem antes de abrir a impressão
+  const imgs=[...a.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload=i.onerror=r; setTimeout(r,2000); }));
+  Promise.all(imgs).then(() => setTimeout(()=>{ try{ window.print(); }catch(e){ CK.toast('Impressão indisponível aqui'); } },60)); };
 window.addEventListener('afterprint', () => { document.body.classList.remove('print-label','print-report'); const a=CK.$('#print-area'); if(a) a.innerHTML=''; });
 CK.imprimirEtiqueta = (p, ev) => { const e=CK.ETQ[ev.etq]||CK.ETQ['90x50']; CK.imprimir(CK.labelHTML(p,ev), `@page{size:${e.w}mm ${e.h}mm;margin:0}`, 'print-label'); };
 
