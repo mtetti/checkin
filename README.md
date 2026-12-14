@@ -2,7 +2,7 @@
 
 Sistema web de check-in e credenciamento para eventos: cadastro público, recepção com 3 modos de check-in (nome/CPF, QR code e reconhecimento facial), impressão de etiqueta e relatórios.
 
-> **Versão de teste.** Os dados são fictícios e ficam salvos só no navegador (localStorage). Ainda não há servidor nem banco de dados.
+> **Versão de teste** com dados fictícios. Com o `config.js` preenchido os dados ficam no **Supabase** (projeto `checkin`, organização Mtetti) e são compartilhados entre aparelhos. Com o `config.js` vazio, tudo roda só no navegador.
 
 ## Páginas
 
@@ -10,7 +10,7 @@ Sistema web de check-in e credenciamento para eventos: cadastro público, recep�
 |---|---|---|
 | `cadastro.html?e=<evento>` | Participante | Público, só o formulário |
 | `recepcao.html?e=<evento>` | Recepcionista | PIN do evento + nome |
-| `admin.html` | Organizador | Senha (teste: `bflab2026`) |
+| `admin.html` | Organizador | E-mail e senha (a primeira conta criada vira administradora) |
 | `index.html` | Testes | Lista os eventos com os 3 links |
 
 Evento de exemplo: `encontro-fornecedores`, PIN `1234`.
@@ -31,26 +31,29 @@ index.html        página de testes
 cadastro.html     inscrição do participante (+ selfie opcional)
 recepcao.html     check-in: nome/CPF, QR code, rosto, cadastro rápido
 admin.html        painel, relatórios, links, configuração, LGPD
-assets/core.js    camada de dados (CK.store), CPF, etiqueta, impressão, câmera e rosto
+assets/core.js    camada de dados (demo ou Supabase), CPF, etiqueta, impressão, câmera e rosto
+config.js         conexão com o Supabase
+supabase/schema.sql  banco: tabelas, regras de acesso e funções
 assets/style.css  estilos compartilhados
 ```
 
-## Próximo passo: Supabase
+## Banco de dados (Supabase)
 
-Todas as funções de `CK.store` em `assets/core.js` são assíncronas. Para ligar o Supabase basta reescrever esse objeto com as mesmas funções (`eventos`, `evento`, `salvarEvento`, `participantes`, `inscrever`, `checkin`, `remover`, `apagarBiometrias`, `anonimizar`, `registrar`, `logs`), sem mexer nas telas.
-
-Regras de acesso previstas (RLS):
-
-- **Público:** só insere a própria inscrição, nunca lê as outras.
-- **Recepção:** lê e faz check-in só no evento dela.
-- **Cliente:** acessa só os próprios eventos.
-- Chave `service_role` **nunca** vai para este repositório.
+- `supabase/schema.sql`: tabelas, regras de acesso, funções e dados de exemplo. Cole no SQL Editor e rode (pode rodar de novo sem perder dados).
+- `config.js`: URL do projeto e chave **publishable** (pública por natureza). A chave secreta **nunca** vai para este repositório.
+- As tabelas ficam fechadas (RLS ligado, sem políticas). Tudo passa por funções:
+  - **Público:** `ck_evento_publico` (sem PIN) e `ck_inscrever`
+  - **Recepção:** `ck_rec_*`, sempre conferindo o PIN do evento
+  - **Admin:** `ck_adm_*`, só para quem está logado e na tabela `ck_admins`
+- O primeiro usuário criado pelo `admin.html` vira administrador (gatilho `ck_primeiro_admin`). Outros admins: `insert into ck_admins(user_id, email) select id, email from auth.users where email = '...';`
+- Recepção e painel atualizam a cada 5 segundos.
 
 ## Bibliotecas (CDN)
 
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4: gerar QR code
 - [jsQR](https://github.com/cozmo/jsQR) 1.4.0: ler QR pela câmera
 - [@vladmandic/face-api](https://github.com/vladmandic/face-api) 1.7.15: detecção e reconhecimento facial no navegador
+- [@supabase/supabase-js](https://github.com/supabase/supabase-js) 2.120.0: conexão com o banco
 
 ## LGPD
 

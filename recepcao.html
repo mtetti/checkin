@@ -108,28 +108,38 @@
 </form></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="assets/core.js"></script>
 <script>
 {
 const {$, $$, esc, MODO} = CK;
-let ev = null, ps = [], modo = 'nome', rec = '', ultimo = null;
+const SLUG = CK.param('e') || '';
+const SESS = 'ck_rec_' + SLUG;
+let ev = null, ps = [], modo = 'nome', rec = '', pin = '', ultimo = null;
 const AUTO_KEY = 'ck_auto_print';
+const falha = x => CK.toast(x.message || 'Erro');
 
 /* ---------- acesso por PIN ---------- */
 async function iniciar(){
-  ev = await CK.store.evento(CK.param('e') || '');
+  try { ev = await CK.store.eventoPublico(SLUG); }
+  catch(x){ $('#nao-achei h2').textContent = 'Sem conexão'; $('#nao-achei p').textContent = x.message; $('#nao-achei').hidden = false; return; }
   if(!ev){ $('#nao-achei').hidden = false; return; }
   document.title = 'Recepção · ' + ev.nome; $('#g-ev').textContent = ev.nome;
-  const s = sessionStorage.getItem('ck_rec_' + ev.id);
-  if(s){ rec = s; entrar(); } else { $('#gate').hidden = false; $('#g-pin').focus(); }
+  let s = null; try { s = JSON.parse(sessionStorage.getItem(SESS) || 'null'); } catch(x){}
+  if(s && s.pin){ try { pin = s.pin; rec = s.quem; ps = await CK.store.recParticipantes(SLUG, pin); entrar(); return; } catch(x){ sessionStorage.removeItem(SESS); } }
+  $('#gate').hidden = false; $('#g-pin').focus();
 }
-$('#gate').addEventListener('submit', e => {
+$('#gate').addEventListener('submit', async e => {
   e.preventDefault();
-  if($('#g-pin').value.trim() !== String(ev.pin)){ $('#g-err').textContent = 'PIN incorreto'; return; }
-  const n = $('#g-nome').value.trim(); if(!n){ $('#g-err').textContent = 'Digite seu nome'; return; }
-  rec = n; sessionStorage.setItem('ck_rec_' + ev.id, n); CK.store.registrar(ev.id, n, 'Entrou na recepção'); entrar();
+  const n = $('#g-nome').value.trim(), p = $('#g-pin').value.trim();
+  if(!p){ $('#g-err').textContent = 'Digite o PIN'; return; }
+  if(!n){ $('#g-err').textContent = 'Digite seu nome'; return; }
+  const b = $('#gate button[type=submit]'); b.disabled = true;
+  try { ev = await CK.store.recEntrar(SLUG, p, n); } catch(x){ $('#g-err').textContent = x.message; b.disabled = false; return; }
+  b.disabled = false; pin = p; rec = n; sessionStorage.setItem(SESS, JSON.stringify({pin, quem:n})); entrar();
 });
-$('#sair').addEventListener('click', () => { sessionStorage.removeItem('ck_rec_' + ev.id); pararCameras(); location.reload(); });
+$('#sair').addEventListener('click', () => { sessionStorage.removeItem(SESS); pararCameras(); location.reload(); });
 function entrar(){
   $('#gate').hidden = true; $('#app').hidden = false; $('#sair').hidden = false; $('#quem').textContent = rec;
   try { $('#auto').checked = localStorage.getItem(AUTO_KEY) === '1'; } catch(e){}
@@ -140,7 +150,8 @@ $('#auto').addEventListener('change', e => { try { localStorage.setItem(AUTO_KEY
 
 /* ---------- tela ---------- */
 async function atualizar(){
-  ev = await CK.store.evento(ev.id) || ev; ps = await CK.store.participantes(ev.id);
+  try { ev = await CK.store.eventoPublico(SLUG) || ev; ps = await CK.store.recParticipantes(SLUG, pin); }
+  catch(x){ if(/PIN/.test(x.message)){ sessionStorage.removeItem(SESS); location.reload(); return; } falha(x); }
   const pres = ps.filter(x => x.ci);
   $('#ev-nome').textContent = ev.nome; $('#ev-sub').textContent = [CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · ');
   $('#n-pres').textContent = pres.length; $('#n-ins').textContent = ps.length;
@@ -154,7 +165,7 @@ $('#modos').addEventListener('click', e => { const b = e.target.closest('button'
 
 /* ---------- check-in ---------- */
 async function fazerCheckin(p, m){
-  const r = await CK.store.checkin(p.id, m, rec);
+  let r; try { r = await CK.store.recCheckin(SLUG, pin, p.id, m, rec); } catch(x){ falha(x); retomar(); return; }
   mostrarOk(r.p, r.ja); atualizar();
   if(!r.ja && $('#auto').checked) CK.imprimirEtiqueta(r.p, ev);
 }
@@ -166,7 +177,7 @@ function mostrarOk(p, ja){
   $('#ok-print').textContent = ja ? 'Reimprimir etiqueta' : 'Imprimir etiqueta';
   if(!$('#dlg-ok').open) $('#dlg-ok').showModal(); $('#ok-next').focus();
 }
-$('#ok-print').addEventListener('click', () => { if(ultimo){ CK.imprimirEtiqueta(ultimo, ev); CK.store.registrar(ev.id, rec, 'Etiqueta impressa: ' + ultimo.nome); } });
+$('#ok-print').addEventListener('click', () => { if(ultimo){ CK.imprimirEtiqueta(ultimo, ev); CK.store.recRegistrar(SLUG, pin, rec, 'Etiqueta impressa: ' + ultimo.nome).catch(()=>{}); } });
 $('#ok-next').addEventListener('click', () => $('#dlg-ok').close());
 $('#dlg-ok').addEventListener('close', () => { retomar(); if(modo === 'nome'){ $('#busca').value = ''; renderBusca(); $('#busca').focus(); } });
 
@@ -265,8 +276,7 @@ $('#bal-form').addEventListener('submit', async e => {
   e.preventDefault();
   const {d, erros} = CK.lerCampos(ev, 'bl-', $('#bal-form')); if(!$('#bal-ok').checked) erros.push('Confirme maioridade e aceite do aviso');
   if(erros.length){ $('#bal-err').textContent = erros[0]; return; }
-  const p = {id:CK.uid(), ev:ev.id, cod:CK.codigo(), ...CK.vazio(), ...d, origem:'balcao', em:Date.now(), lgpd:{priv:Date.now(), bio:null}, face:null, ci:null};
-  try { await CK.store.inscrever(p, rec); } catch(x){ $('#bal-err').textContent = x.message; return; }
+  let p; try { p = await CK.store.recInscrever(SLUG, pin, d, rec); } catch(x){ $('#bal-err').textContent = x.message; return; }
   $('#dlg-balcao').close(); fazerCheckin(p, 'balcao');
 });
 
