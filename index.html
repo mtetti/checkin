@@ -3,15 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Check-in de eventos · versão de teste</title>
+<meta name="theme-color" content="#0F3D3E">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+<meta name="description" content="Credenciamento e check-in de eventos: cadastro com QR code, recepção e relatórios.">
+<meta property="og:title" content="Tô na Lista">
+<meta property="og:description" content="Credenciamento e check-in de eventos: cadastro com QR code, recepção e relatórios.">
+<meta property="og:image" content="https://mtetti.github.io/checkin/assets/logo/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<title>Tô na Lista · credenciamento de eventos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.hero{background:var(--navy);color:#fff;padding:22px 0 90px}
+.hero{background:var(--pet);color:#fff;padding:22px 0 90px}
 .hero .brand{margin-bottom:40px}
 .hero h1{font-size:clamp(28px,5vw,40px);color:#fff;max-width:18ch;line-height:1.15}
-.hero p{font-size:17px;max-width:56ch;color:#CBD5E1;margin:12px 0 0}
+.hero p{font-size:17px;max-width:56ch;color:#C9DCDA;margin:12px 0 0}
 .evs{display:grid;gap:14px;margin-top:-56px}
 .ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(15,23,42,.08)}
 .ev .bt{display:flex;gap:8px;flex-wrap:wrap}
@@ -24,7 +34,7 @@
 <body>
 <div class="demo">Versão de teste com dados fictícios</div>
 <header class="hero"><div class="wrap">
-  <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>Check-in<small>BFLAB + Mtetti</small></span></div>
+  <div class="brand"><img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="124" height="34"><small>BFLAB + Mtetti</small></div>
   <h1>Check-in e credenciamento para eventos</h1>
   <p>Cada evento tem três links: o cadastro do participante, a recepção protegida por PIN e o painel do organizador.</p>
 </div></header>
