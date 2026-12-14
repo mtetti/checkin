@@ -5,34 +5,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Check-in de eventos · versão de teste</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.hero{padding:40px 0 24px}.hero h1{font-size:clamp(32px,5vw,52px);max-width:16ch}.hero p{font-size:18px;max-width:60ch;color:var(--mut)}
-.evs{display:grid;gap:14px}
-.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.hero{background:var(--navy);color:#fff;padding:22px 0 90px}
+.hero .brand{margin-bottom:40px}
+.hero h1{font-size:clamp(28px,5vw,40px);color:#fff;max-width:18ch;line-height:1.15}
+.hero p{font-size:17px;max-width:56ch;color:#CBD5E1;margin:12px 0 0}
+.evs{display:grid;gap:14px;margin-top:-56px}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(15,23,42,.08)}
 .ev .bt{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:700px){.ev{grid-template-columns:minmax(0,1fr)}}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:26px}
-.steps div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.steps b{display:block;font:600 17px "Space Grotesk",sans-serif;margin-bottom:4px}
+@media(max-width:700px){.ev{grid-template-columns:minmax(0,1fr)}.ev .bt .btn{flex:1}}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin:22px 0 50px}
+.steps div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.steps b{display:block;font-size:15px;margin-bottom:4px}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap top-in"><div class="brand"><b>Check<i>·</i>in</b><span>BFLAB + Mtetti</span></div><a class="btn ghost sm" href="admin.html">Admin</a></div></header>
-<div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>
+<div class="demo">Versão de teste com dados fictícios</div>
+<header class="hero"><div class="wrap">
+  <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>Check-in<small>BFLAB + Mtetti</small></span></div>
+  <h1>Check-in e credenciamento para eventos</h1>
+  <p>Cada evento tem três links: o cadastro do participante, a recepção protegida por PIN e o painel do organizador.</p>
+</div></header>
 <main class="wrap">
-  <section class="hero">
-    <h1>Check-in e credenciamento para eventos</h1>
-    <p>Cada evento tem três links: o cadastro público, a recepção protegida por PIN e o painel do administrador.</p>
-  </section>
   <section class="evs" id="evs"></section>
   <section class="steps">
-    <div><b>Teste o fluxo completo</b><span class="mut small">Abra o cadastro numa aba e a recepção em outra: a inscrição aparece na recepção na hora.</span></div>
+    <div><b>Teste o fluxo completo</b><span class="mut small">Faça uma inscrição pelo Cadastro e veja ela aparecer na Recepção em poucos segundos.</span></div>
     <div><b>Admin</b><span class="mut small" id="dica-admin">Nesta versão de teste: senha <code>bflab2026</code></span></div>
-    <div><b>Câmera</b><span class="mut small">QR code e rosto precisam do Chrome e de permissão para a câmera.</span></div>
+    <div><b>Câmera</b><span class="mut small">QR code e rosto precisam de permissão para a câmera.</span></div>
   </section>
-
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -44,7 +46,7 @@ async function render(){
   let evs = [];
   if(CK.store.modo === 'demo') evs = await CK.store.eventos();
   else { try { const e = await CK.store.eventoPublico('encontro-fornecedores'); if(e) evs = [{...e, pin:'1234'}]; } catch(x){ $('#evs').innerHTML = `<div class="card"><p style="margin:0">${esc(x.message)}</p></div>`; return; } }
-  $('#evs').innerHTML = evs.map(e => `<div class="card ev"><div><h2>${esc(e.nome)}</h2><p class="mut small" style="margin:4px 0 0">${esc([CK.dataBR(e.data), e.local].filter(Boolean).join(' · '))} · PIN da recepção: <b>${esc(e.pin)}</b></p></div>
+  $('#evs').innerHTML = evs.map(e => `<div class="card ev"><div><h2>${esc(e.nome)}</h2><p class="mut small" style="margin:6px 0 0">${esc([CK.dataBR(e.data), e.local].filter(Boolean).join(' · '))}</p><span class="tag blue" style="margin-top:10px">PIN da recepção: ${esc(e.pin)}</span></div>
     <div class="bt"><a class="btn hot" href="cadastro.html?e=${encodeURIComponent(e.slug)}">Cadastro</a><a class="btn" href="recepcao.html?e=${encodeURIComponent(e.slug)}">Recepção</a><a class="btn ghost" href="admin.html?e=${encodeURIComponent(e.slug)}">Admin</a></div></div>`).join('')
     + (CK.store.modo === 'demo' ? '' : '<p class="mut small" style="margin:0">Os outros eventos aparecem no Admin.</p>')
     || '<div class="card"><p style="margin:0">Nenhum evento. Crie um no <a href="admin.html">Admin</a>.</p></div>';

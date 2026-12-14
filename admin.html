@@ -5,90 +5,114 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin · Check-in</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.evbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.evbar select{width:auto;min-width:220px;max-width:320px}
-@media(max-width:700px){.evbar{width:100%}.evbar select{flex:1;max-width:none}}
-.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 18px}
-.subnav button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:99px;font-weight:600;cursor:pointer;min-height:42px}
-.subnav button.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.kpis b{display:block;font:700 40px/1 "Space Grotesk",sans-serif}.kpis b.hot{color:var(--acc)}
-.kpis span{color:var(--mut);font-size:14px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:16px}
-.bars{display:grid;gap:9px;margin-top:12px}
-.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
-.bar i{display:block;height:22px;background:var(--field);border-radius:6px;overflow:hidden}
-.bar i u{display:block;height:100%;background:var(--btn);border-radius:6px}.bar i u.hot{background:var(--acc)}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:236px;flex-shrink:0;background:var(--navy);color:#CBD5E1;padding:24px 16px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
+.sidebar .brand{padding:0 8px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#CBD5E1;background:none;border:0;font-weight:500;cursor:pointer;text-align:left;width:100%}
+.nav button:hover{background:var(--navy2);color:#fff}
+.nav button.on{background:var(--navy3);color:#fff;font-weight:600}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--navy2)}
+.avatar{width:36px;height:36px;border-radius:50%;background:#F59E0B;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;text-transform:uppercase}
+.me-name{color:#fff;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-sub{font-size:12px;color:var(--soft)}
+.me button{margin-left:auto;background:none;border:0;color:var(--soft);cursor:pointer;padding:6px;border-radius:8px}.me button:hover{color:#fff;background:var(--navy3)}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.main{flex:1;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px;max-width:1320px;width:100%}
+.topbar,.bottomnav{display:none}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.page-head p{margin:4px 0 0;color:var(--muted)}
+.evpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.evpick select{width:auto;min-width:240px;max-width:340px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.kpi span{font-size:13px;font-weight:500;color:var(--muted)}
+.kpi b{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.kpi.hero{background:var(--blue-d);border-color:var(--blue-d);color:#fff}.kpi.hero span{color:#DBEAFE}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
+.bars{display:grid;gap:10px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:13px}
+.bar i{display:block;height:10px;background:var(--line2);border-radius:5px;overflow:hidden}
+.bar i u{display:block;height:100%;background:#93C5FD;border-radius:5px}.bar i u.hot{background:var(--blue)}
 .bar em{font-style:normal;text-align:right;font-weight:600}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
-.filters label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.filters label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
 .rep-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rep-bar b{margin-right:auto}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
-td .btn{min-height:34px;padding:4px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-size:12px;font-weight:600;padding:8px 10px;white-space:nowrap}
+td{padding:10px;border-top:1px solid var(--line2);vertical-align:middle}
+tbody tr:hover{background:#F8FAFC}
+td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 .ev-form{display:grid;gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.grid3 label,.ev-form>label:not(.chk){display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.grid3 label,.ev-form>label:not(.chk){display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.sec{font-size:13px;font-weight:700;margin-top:6px;padding-top:14px;border-top:1px solid var(--line2)}
 .camp td:not(:first-child),.camp th:not(:first-child){text-align:center}
-.camp input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
-.prev{background:repeating-linear-gradient(45deg,var(--field),var(--field) 8px,var(--card) 8px,var(--card) 16px);border:1px dashed var(--line);border-radius:14px;padding:20px;display:grid;place-items:center;overflow:auto}
+.camp input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+.prev{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:20px;display:grid;place-items:center;overflow:auto}
+.prev .label{box-shadow:0 4px 14px rgba(15,23,42,.12);border-radius:4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
-.log{list-style:none;margin:10px 0 0;padding:0;font-size:14px;max-height:360px;overflow:auto}
-.log li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.log time{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.lk{display:grid;gap:10px}.lk .row{display:flex;gap:8px;flex-wrap:wrap}.lk .row input{flex:1 1 240px}
+.log{list-style:none;margin:10px 0 0;padding:0;font-size:13px;max-height:380px;overflow:auto}
+.log li{padding:9px 0;border-top:1px solid var(--line2);display:flex;gap:12px}.log li:first-child{border-top:0}.log time{color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk{display:grid;gap:12px;align-content:start}.lk .row{display:flex;gap:8px;flex-wrap:wrap}.lk .row input{flex:1 1 240px;font-size:14px}
 .qrbox{width:200px;background:#fff;padding:12px;border-radius:14px;border:1px solid var(--line)}
-.pinbig{font:700 40px/1 "Space Grotesk",monospace;letter-spacing:.2em}
-.vazio{text-align:center;display:grid;gap:12px;justify-items:center;padding:40px 20px}
+.pinbig{font-size:40px;font-weight:800;letter-spacing:.2em;color:var(--blue-d)}
+.vazio{text-align:center;display:grid;gap:12px;justify-items:center;padding:48px 20px}
+@media (max-width:900px){
+  .sidebar{display:none}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:20}
+  .topbar .brand{font-size:17px}
+  .topbar button{background:none;border:0;color:#CBD5E1;padding:8px;cursor:pointer}
+  .main{padding:16px 16px 100px;gap:16px}
+  .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:30}
+  .bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;justify-content:center;font-size:11px;font-weight:500;color:var(--muted);background:none;border:0;cursor:pointer}
+  .bottomnav button.on{color:var(--blue-d);font-weight:600}
+  .evpick{width:100%}.evpick select{flex:1;min-width:0;max-width:none}
+  .kpi{padding:14px}.kpi b{font-size:24px}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-in">
-    <div class="brand"><b>Check<i>·</i>in</b><span>Administração</span></div>
-    <div class="evbar" id="evbar" hidden>
-      <select id="ev-sel" aria-label="Evento"></select>
-      <button class="btn ghost sm" id="ev-novo" type="button">+ Novo evento</button>
-      <button class="btn ghost sm" id="sair" type="button">Sair</button>
-    </div>
-  </div>
-</header>
-<div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>
-
-<main class="wrap page">
-  <form class="card gate" id="gate" hidden novalidate>
-    <h2>Entrar no painel</h2>
+<form class="login" id="gate" hidden novalidate>
+  <div class="login-box">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Check-in</div>
+    <h2>Painel do organizador</h2>
     <label class="fld" id="g-email-box"><span>E-mail</span><input id="g-email" type="email" autocomplete="username"></label>
     <label class="fld"><span>Senha</span><input id="g-senha" type="password" autocomplete="current-password"></label>
-    <p class="mut small" style="margin:0" id="g-dica">Senha da versão de teste: <code>bflab2026</code>. Na versão final, cada cliente terá login próprio.</p>
+    <p class="mut small" style="margin:0" id="g-dica">Senha da versão de teste: <code>bflab2026</code>.</p>
     <p class="err" id="g-err" role="alert"></p>
     <button class="btn hot big" type="submit" id="g-entrar">Entrar</button>
     <button class="btn ghost" type="button" id="g-criar" hidden>Criar conta</button>
     <button class="btn ghost" type="button" id="g-sair" hidden>Sair desta conta</button>
-  </form>
+  </div>
+</form>
 
-  <div id="app" hidden>
-    <div class="card vazio" id="sem-evento" hidden>
-      <h2>Nenhum evento ainda</h2><p class="mut" style="margin:0">Crie o primeiro evento para gerar os links de cadastro e recepção.</p>
-      <button class="btn hot" id="criar-primeiro" type="button">Criar evento</button>
-    </div>
-
-    <div id="com-evento" hidden>
-      <h1 id="ev-nome">Evento</h1>
-      <p class="mut" id="ev-sub" style="margin:6px 0 0"></p>
-      <div class="subnav" id="tabs">
-        <button type="button" data-t="painel" class="on">Painel</button>
-        <button type="button" data-t="rel">Relatórios</button>
-        <button type="button" data-t="links">Links e QR</button>
-        <button type="button" data-t="evento">Configurar</button>
-        <button type="button" data-t="dados">Dados e LGPD</button>
+<div class="layout" id="app" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>Check-in<small>BFLAB + Mtetti</small></span></div>
+    <nav class="nav" id="tabs"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Painel</button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Relatórios</button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg>Links e QR</button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configurar</button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Dados e LGPD</button></nav>
+    <div class="me"><div class="avatar" id="me-av">A</div><div style="min-width:0"><div class="me-name" id="me-nome">Admin</div><div class="me-sub">Administrador</div></div><button id="sair" type="button" title="Sair" aria-label="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button></div>
+  </aside>
+  <div class="main-col">
+    <header class="topbar"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Check-in</div><button id="sair-m" type="button" aria-label="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button></header>
+    <div class="demo">Versão de teste · dados fictícios</div>
+    <main class="main">
+      <div class="page-head">
+        <div><h1 id="ev-nome">Evento</h1><p id="ev-sub"></p></div>
+        <div class="evpick"><select id="ev-sel" aria-label="Evento"></select><button class="btn hot" id="ev-novo" type="button">+ Novo evento</button></div>
       </div>
 
-      <section id="t-painel">
+      <div class="card vazio" id="sem-evento" hidden>
+        <h2>Nenhum evento ainda</h2><p class="mut" style="margin:0">Crie o primeiro evento para gerar os links de cadastro e recepção.</p>
+        <button class="btn hot" id="criar-primeiro" type="button">Criar evento</button>
+      </div>
+
+      <div id="com-evento" hidden style="display:grid;gap:20px">
+      <section id="t-painel" style="display:grid;gap:16px">
         <div class="kpis" id="kpis"></div>
         <div class="two">
           <div class="card"><h3>Check-ins por horário</h3><div class="bars" id="b-hora"></div></div>
@@ -118,7 +142,7 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
             <button class="btn sm" id="rep-csv" type="button">Exportar para Excel</button>
             <button class="btn sm" id="rep-pdf" type="button">Imprimir / PDF</button>
           </div>
-          <div class="scroll"><table class="stack" id="rep-tab"></table></div>
+          <div class="scroll" style="overflow-x:auto"><table class="stack" id="rep-tab"></table></div>
         </div>
       </section>
 
@@ -152,9 +176,9 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
               <label>Local<input id="e-local"></label>
               <label>PIN da recepção<input id="e-pin" inputmode="numeric" maxlength="6"></label>
             </div>
-            <h3 style="margin-top:6px">Campos do cadastro</h3>
-            <div class="scroll"><table class="camp"><thead><tr><th>Campo</th><th>Exibir</th><th>Obrigatório</th><th>Na etiqueta</th></tr></thead><tbody id="e-campos"></tbody></table></div>
-            <h3 style="margin-top:6px">Modos de check-in</h3>
+            <div class="sec">Campos do cadastro</div>
+            <div style="overflow-x:auto"><table class="camp"><thead><tr><th>Campo</th><th>Exibir</th><th>Obrigatório</th><th>Na etiqueta</th></tr></thead><tbody id="e-campos"></tbody></table></div>
+            <div class="sec">Modos de check-in</div>
             <label class="chk"><input type="checkbox" id="m-nome"> <span>Busca por nome ou CPF</span></label>
             <label class="chk"><input type="checkbox" id="m-qr"> <span>QR code da credencial</span></label>
             <label class="chk"><input type="checkbox" id="m-facial"> <span>Reconhecimento facial (opcional para cada participante)</span></label>
@@ -165,23 +189,23 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
             <p class="err" id="ev-err"></p>
             <div class="actions"><button class="btn hot" type="submit">Salvar evento</button><button class="btn ghost" type="button" id="ev-cancel" hidden>Cancelar</button></div>
           </form>
-          <div class="card">
+          <div class="card" style="display:grid;gap:12px;align-content:start">
             <h3>Prévia da etiqueta</h3>
-            <p class="mut small" style="margin:6px 0 14px">Com os dados de um participante de exemplo.</p>
+            <p class="mut small" style="margin:0">Com os dados de um participante de exemplo.</p>
             <div class="prev" id="etq-prev"></div>
-            <p class="mut small" style="margin:14px 0 0">Para imprimir sem a janela de confirmação, abra o Chrome da recepção com <code>--kiosk-printing</code> e deixe a impressora de etiquetas como padrão.</p>
+            <p class="mut small" style="margin:0">Para imprimir sem a janela de confirmação, abra o Chrome da recepção com <code>--kiosk-printing</code> e deixe a impressora de etiquetas como padrão.</p>
           </div>
         </div>
       </section>
 
       <section id="t-dados" hidden>
         <div class="two">
-          <div class="card">
+          <div class="card" style="display:grid;gap:12px;align-content:start">
             <h3>Dados deste evento</h3>
-            <p class="mut small">Na versão final isso acontece sozinho no prazo de retenção.</p>
-            <div class="actions"><button class="btn ghost" id="d-bio" type="button">Apagar biometrias</button><button class="btn ghost" id="d-anon" type="button">Anonimizar participantes</button></div>
-            <h3 style="margin-top:22px" class="so-demo">Versão de teste</h3>
-            <div class="actions so-demo" style="margin-top:10px">
+            <p class="mut small" style="margin:0">Na versão final isso acontece sozinho no prazo de retenção.</p>
+            <div class="actions"><button class="btn danger" id="d-bio" type="button">Apagar biometrias</button><button class="btn danger" id="d-anon" type="button">Anonimizar participantes</button></div>
+            <h3 class="so-demo" style="margin-top:10px">Versão de teste</h3>
+            <div class="actions so-demo">
               <button class="btn ghost" id="d-exp" type="button">Exportar backup</button>
               <label class="btn ghost" style="cursor:pointer">Importar backup<input type="file" id="d-imp" accept=".json,application/json" hidden></label>
               <button class="btn ghost" id="d-demo" type="button">Recriar dados de exemplo</button>
@@ -195,9 +219,11 @@ td .btn{min-height:34px;padding:4px 10px;font-size:13px}
           </div>
         </div>
       </section>
-    </div>
+      </div>
+    </main>
+    <nav class="bottomnav" id="tabs-m"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Painel</span></button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Relatórios</span></button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg><span>Links</span></button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Evento</span></button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>LGPD</span></button></nav>
   </div>
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
@@ -237,8 +263,9 @@ async function acessar(criar){
 $('#gate').addEventListener('submit', e => { e.preventDefault(); acessar(false); });
 $('#g-criar').addEventListener('click', () => acessar(true));
 $('#g-sair').addEventListener('click', async () => { await CK.store.admSair(); location.reload(); });
-$('#sair').addEventListener('click', async () => { await CK.store.admSair(); location.reload(); });
-function entrar(s){ QUEM = s.email || 'Admin'; $('#gate').hidden = true; $('#app').hidden = false; $('#evbar').hidden = false; carregar(); CK.aoMudar(() => carregar(true)); }
+CK.$$('#sair, #sair-m').forEach(b => b.addEventListener('click', async () => { await CK.store.admSair(); location.reload(); }));
+function entrar(s){ QUEM = s.email || 'Admin'; $('#me-nome').textContent = QUEM; $('#me-av').textContent = (QUEM[0] || 'A');
+  $('#gate').hidden = true; $('#app').hidden = false; carregar(); CK.aoMudar(() => carregar(true)); }
 
 /* ---------- eventos ---------- */
 async function carregar(soDados){
@@ -258,15 +285,15 @@ async function carregarDados(){
 $('#ev-sel').addEventListener('change', e => { ev = eventos.find(x => x.id === e.target.value); sessionStorage.setItem('ck_admin_ev', ev.id); novo = false; carregar(); });
 $('#ev-novo').addEventListener('click', () => { novo = true; aba = 'evento'; render(); $('#e-nome').focus(); });
 $('#criar-primeiro').addEventListener('click', () => { novo = true; aba = 'evento'; render(); $('#e-nome').focus(); });
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; aba = b.dataset.t; if(aba !== 'evento') novo = false; render(); });
+CK.$$('#tabs, #tabs-m').forEach(n => n.addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if(!b) return; aba = b.dataset.t; if(aba !== 'evento') novo = false; render(); window.scrollTo(0,0); }));
 
 function render(manterForm){
   const tem = !!ev || novo;
   $('#sem-evento').hidden = tem; $('#com-evento').hidden = !tem;
-  if(!tem) return;
+  if(!tem){ $('#ev-nome').textContent = 'Eventos'; $('#ev-sub').textContent = ''; return; }
   $('#ev-nome').textContent = novo ? 'Novo evento' : ev.nome;
   $('#ev-sub').textContent = novo ? 'Preencha e salve para gerar os links.' : [CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · ');
-  $$('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === aba); b.hidden = novo && b.dataset.t !== 'evento'; });
+  $$('#tabs button, #tabs-m button').forEach(b => { b.classList.toggle('on', b.dataset.t === aba); b.hidden = novo && b.dataset.t !== 'evento'; });
   ['painel','rel','links','evento','dados'].forEach(t => $('#t-' + t).hidden = t !== aba);
   if(aba === 'painel') painel(); if(aba === 'rel') relatorio(true); if(aba === 'links') links(); if(aba === 'evento' && !manterForm) formEvento(); if(aba === 'dados') dados();
 }
@@ -275,7 +302,7 @@ function render(manterForm){
 const barras = (rows, max, hot) => rows.map(([l, v, txt]) => `<div class="bar"><span>${esc(l)}</span><i><u class="${hot?'hot':''}" style="width:${max ? Math.max(2, v/max*100) : 0}%"></u></i><em>${txt ?? v}</em></div>`).join('') || '<p class="mut">Sem dados ainda</p>';
 function painel(){
   const pr = ps.filter(x => x.ci), tx = ps.length ? Math.round(pr.length/ps.length*100) : 0;
-  $('#kpis').innerHTML = `<div><b>${ps.length}</b><span>inscritos</span></div><div><b class="hot">${pr.length}</b><span>presentes</span></div><div><b>${ps.length - pr.length}</b><span>aguardando</span></div><div><b>${tx}%</b><span>taxa de presença</span></div><div><b>${ps.filter(x => x.face).length}</b><span>com rosto cadastrado</span></div>`;
+  $('#kpis').innerHTML = `<div class="kpi hero"><span>Presentes</span><b>${pr.length}</b><span>${tx}% dos inscritos</span></div><div class="kpi"><span>Inscritos</span><b>${ps.length}</b></div><div class="kpi"><span>Aguardando</span><b>${ps.length - pr.length}</b></div><div class="kpi"><span>Com rosto cadastrado</span><b>${ps.filter(x => x.face).length}</b></div>`;
   const hs = {}; pr.forEach(x => { const h = new Date(x.ci.ts).getHours(); hs[h] = (hs[h]||0) + 1; });
   $('#b-hora').innerHTML = barras(Object.keys(hs).map(Number).sort((a,b) => a-b).map(h => [String(h).padStart(2,'0') + 'h', hs[h]]), Math.max(0, ...Object.values(hs)), true);
   const ms = {}; pr.forEach(x => ms[x.ci.modo] = (ms[x.ci.modo]||0) + 1);
