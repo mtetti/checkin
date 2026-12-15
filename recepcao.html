@@ -122,13 +122,13 @@
 const {$, $$, esc, MODO} = CK;
 const SLUG = CK.param('e') || '';
 const SESS = 'ck_rec_' + SLUG;
-let ev = null, ps = [], modo = 'nome', rec = '', pin = '', ultimo = null;
+let ev = null, ps = [], modo = 'nome', rec = '', pin = '', ultimo = null, evTs = 0, sincronizando = false;
 const AUTO_KEY = 'ck_auto_print';
 const falha = x => CK.toast(x.message || 'Erro');
 
 /* ---------- acesso por PIN ---------- */
 async function iniciar(){
-  try { ev = await CK.store.eventoPublico(SLUG); }
+  try { ev = await CK.store.eventoPublico(SLUG); evTs = Date.now(); }
   catch(x){ $('#nao-achei h2').textContent = 'Sem conexão'; $('#nao-achei p').textContent = x.message; $('#nao-achei').hidden = false; return; }
   if(!ev){ $('#nao-achei').hidden = false; return; }
   document.title = 'Recepção · ' + ev.nome; $('#g-ev').textContent = ev.nome;
@@ -143,7 +143,7 @@ $('#gate').addEventListener('submit', async e => {
   if(!n){ $('#g-err').textContent = 'Digite seu nome'; return; }
   const b = $('#gate button[type=submit]'); b.disabled = true;
   try { ev = await CK.store.recEntrar(SLUG, p, n); } catch(x){ $('#g-err').textContent = x.message; b.disabled = false; return; }
-  b.disabled = false; pin = p; rec = n; sessionStorage.setItem(SESS, JSON.stringify({pin, quem:n})); entrar();
+  b.disabled = false; evTs = Date.now(); pin = p; rec = n; sessionStorage.setItem(SESS, JSON.stringify({pin, quem:n})); entrar();
 });
 $('#sair').addEventListener('click', () => { sessionStorage.removeItem(SESS); pararCameras(); location.reload(); });
 function entrar(){
@@ -155,9 +155,19 @@ function entrar(){
 $('#auto').addEventListener('change', e => { try { localStorage.setItem(AUTO_KEY, e.target.checked ? '1' : '0'); } catch(x){} });
 
 /* ---------- tela ---------- */
+// a cada 5 s: só o que mudou na lista; dados do evento a cada 60 s
 async function atualizar(){
-  try { ev = await CK.store.eventoPublico(SLUG) || ev; ps = await CK.store.recParticipantes(SLUG, pin); }
+  if(sincronizando) return; sincronizando = true;
+  try {
+    if(Date.now() - evTs > 60000){ ev = await CK.store.eventoPublico(SLUG) || ev; evTs = Date.now(); }
+    ps = await CK.store.recParticipantes(SLUG, pin);
+    if(fcOn) await CK.store.recRostos(SLUG, pin); // rostos de quem se inscreveu agora
+  }
   catch(x){ if(/PIN/.test(x.message)){ sessionStorage.removeItem(SESS); location.reload(); return; } falha(x); }
+  finally { sincronizando = false; }
+  desenhar();
+}
+function desenhar(){
   const pres = ps.filter(x => x.ci);
   $('#ev-nome').textContent = ev.nome; $('#ev-sub').textContent = [CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · ');
   $('#n-pres').textContent = pres.length; $('#n-ins').textContent = ps.length;
@@ -167,12 +177,14 @@ async function atualizar(){
   $('#ultimos').innerHTML = pres.sort((a,b) => b.ci.ts - a.ci.ts).slice(0,8).map(x => `<li><div class="who"><b>${esc(x.nome)}</b><span>${esc(x.empresa||'')}</span></div><span class="tag ok">${CK.hora(x.ci.ts)} · ${MODO[x.ci.modo]}</span></li>`).join('') || '<li class="hint">Nenhum check-in ainda</li>';
   renderBusca();
 }
-$('#modos').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; pararCameras(); modo = b.dataset.m; atualizar(); if(modo === 'nome') $('#busca').focus(); });
+$('#modos').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; pararCameras(); modo = b.dataset.m; desenhar(); if(modo === 'nome') $('#busca').focus(); });
 
 /* ---------- check-in ---------- */
 async function fazerCheckin(p, m){
   let r; try { r = await CK.store.recCheckin(SLUG, pin, p.id, m, rec); } catch(x){ falha(x); retomar(); return; }
-  mostrarOk(r.p, r.ja); atualizar();
+  // atualiza só esta pessoa na lista local, sem baixar nada de novo
+  const i = ps.findIndex(x => x.id === r.p.id); if(i >= 0) ps[i] = {...ps[i], ...r.p}; else ps.push(r.p);
+  mostrarOk(r.p, r.ja); desenhar();
   if(!r.ja && $('#auto').checked) CK.imprimirEtiqueta(r.p, ev);
 }
 function mostrarOk(p, ja){
@@ -235,7 +247,7 @@ $('#qr-start').addEventListener('click', qrIniciar); $('#qr-stop').addEventListe
 let fcOn = false, fcPausa = false, ignorar = {}, achado = null;
 async function fcIniciar(){
   const msg = $('#fc-msg'); msg.hidden = false; msg.textContent = 'Carregando reconhecimento facial (na primeira vez leva alguns segundos)…';
-  try { await CK.carregarFace(); await CK.abrirCam($('#fc-video'), 'user'); } catch(e){ msg.textContent = e.message || 'Falha ao carregar o reconhecimento facial'; return; }
+  try { await CK.carregarFace(); msg.textContent = 'Baixando os rostos cadastrados…'; await CK.store.recRostos(SLUG, pin); await CK.abrirCam($('#fc-video'), 'user'); } catch(e){ msg.textContent = e.message || 'Falha ao carregar o reconhecimento facial'; return; }
   const n = ps.filter(x => x.face).length;
   $('#fc-off').hidden = true; fcOn = true; fcPausa = false;
   msg.textContent = n ? `Olhe para a câmera · ${n} pessoa(s) com rosto cadastrado` : 'Ninguém deste evento cadastrou o rosto ainda.'; fcLoop();
