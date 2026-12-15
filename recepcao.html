@@ -29,6 +29,7 @@
 .ok-big{text-align:center;display:grid;gap:8px;justify-items:center}.ok-big h2{font-size:26px}
 .match{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
 .match img{width:120px;height:120px;object-fit:cover;border-radius:14px;transform:scaleX(-1);background:#000}
+.match img.direto{transform:none}
 .form-balcao{display:grid;gap:12px;margin-top:14px}
 </style>
 </head>
@@ -72,12 +73,12 @@
           <ul id="res" class="res"></ul>
         </div>
         <div id="pn-qr" hidden>
-          <div class="cam"><video id="qr-video" playsinline muted></video><div class="cam-off" id="qr-off">Câmera desligada</div><div class="qr-frame" id="qr-frame" hidden></div><p class="cam-msg" id="qr-msg" hidden></p></div>
-          <div class="cam-actions"><button class="btn hot" id="qr-start" type="button">Ligar câmera</button><button class="btn ghost" id="qr-stop" type="button">Parar</button></div>
+          <div class="cam" id="qr-cam"><video id="qr-video" playsinline muted></video><div class="cam-off" id="qr-off">Câmera desligada</div><div class="qr-frame" id="qr-frame" hidden></div><p class="cam-msg" id="qr-msg" hidden></p></div>
+          <div class="cam-actions"><button class="btn hot" id="qr-start" type="button">Ligar câmera</button><button class="btn ghost" id="qr-flip" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 12.5a2.6 2.6 0 0 1 4.4-1.2M14.5 14.5a2.6 2.6 0 0 1-4.4 1.2"/><path d="M14 10v1.5h-1.5M10 16v-1.5h1.5"/></svg>Virar câmera</button><button class="btn ghost" id="qr-stop" type="button">Parar</button></div>
         </div>
         <div id="pn-facial" hidden>
-          <div class="cam mirror"><video id="fc-video" playsinline muted></video><canvas id="fc-ov"></canvas><div class="cam-off" id="fc-off">Câmera desligada</div><p class="cam-msg" id="fc-msg" hidden></p></div>
-          <div class="cam-actions"><button class="btn hot" id="fc-start" type="button">Ligar câmera</button><button class="btn ghost" id="fc-stop" type="button">Parar</button></div>
+          <div class="cam mirror" id="fc-cam"><video id="fc-video" playsinline muted></video><canvas id="fc-ov"></canvas><div class="cam-off" id="fc-off">Câmera desligada</div><p class="cam-msg" id="fc-msg" hidden></p></div>
+          <div class="cam-actions"><button class="btn hot" id="fc-start" type="button">Ligar câmera</button><button class="btn ghost" id="fc-flip" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 12.5a2.6 2.6 0 0 1 4.4-1.2M14.5 14.5a2.6 2.6 0 0 1-4.4 1.2"/><path d="M14 10v1.5h-1.5M10 16v-1.5h1.5"/></svg>Virar câmera</button><button class="btn ghost" id="fc-stop" type="button">Parar</button></div>
           <p class="mut small" style="margin:12px 0 0">Só reconhece quem autorizou e tirou a selfie no cadastro. Você sempre confirma antes do check-in.</p>
         </div>
       </div>
@@ -218,11 +219,29 @@ $('#busca').addEventListener('keydown', e => { if(e.key !== 'Enter') return; con
 $('#res').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const p = ps.find(x => x.id === (b.dataset.ci || b.dataset.re)); if(!p) return;
   if(b.dataset.ci) fazerCheckin(p, 'nome'); else CK.imprimirEtiqueta(p, ev); });
 
+/* ---------- câmera frontal ou traseira (lembra a escolha neste aparelho) ---------- */
+const lado = {qr: 'environment', fc: 'user'};
+try { lado.qr = localStorage.getItem('ck_cam_qr') || lado.qr; lado.fc = localStorage.getItem('ck_cam_fc') || lado.fc; } catch(e){}
+const espelhar = m => $('#' + m + '-cam').classList.toggle('mirror', lado[m] === 'user'); // frontal aparece como espelho
+espelhar('qr'); espelhar('fc');
+async function mostrarVirar(m){ $('#' + m + '-flip').hidden = (await CK.contarCams()) < 2; }
+async function virar(m){
+  lado[m] = lado[m] === 'user' ? 'environment' : 'user'; try { localStorage.setItem('ck_cam_' + m, lado[m]); } catch(e){}
+  espelhar(m); const v = $('#' + m + '-video'), b = $('#' + m + '-flip');
+  if(!v.srcObject) return;
+  b.disabled = true; CK.fecharCam(v);
+  try { await CK.abrirCam(v, lado[m]); } catch(e){ $('#' + m + '-msg').textContent = e.message; }
+  b.disabled = false;
+}
+$('#qr-flip').addEventListener('click', () => virar('qr'));
+$('#fc-flip').addEventListener('click', () => virar('fc'));
+
 /* ---------- QR code ---------- */
 let qrOn = false, qrPausa = false, qrCv = null, qrUlt = {cod:'', ts:0};
 async function qrIniciar(){
   const msg = $('#qr-msg'); msg.hidden = false; msg.textContent = 'Carregando leitor…';
-  try { await CK.loadScript(CK.LIB_JSQR); await CK.abrirCam($('#qr-video'), 'environment'); } catch(e){ msg.textContent = e.message; return; }
+  try { await CK.loadScript(CK.LIB_JSQR); await CK.abrirCam($('#qr-video'), lado.qr); } catch(e){ msg.textContent = e.message; return; }
+  mostrarVirar('qr');
   $('#qr-off').hidden = true; $('#qr-frame').hidden = false; msg.textContent = 'Aponte o QR code da credencial'; qrOn = true; qrPausa = false; qrLoop();
 }
 function qrParar(){ qrOn = false; CK.fecharCam($('#qr-video')); $('#qr-off').hidden = false; $('#qr-frame').hidden = true; $('#qr-msg').hidden = true; }
@@ -247,7 +266,8 @@ $('#qr-start').addEventListener('click', qrIniciar); $('#qr-stop').addEventListe
 let fcOn = false, fcPausa = false, ignorar = {}, achado = null;
 async function fcIniciar(){
   const msg = $('#fc-msg'); msg.hidden = false; msg.textContent = 'Carregando reconhecimento facial (na primeira vez leva alguns segundos)…';
-  try { await CK.carregarFace(); msg.textContent = 'Baixando os rostos cadastrados…'; await CK.store.recRostos(SLUG, pin); await CK.abrirCam($('#fc-video'), 'user'); } catch(e){ msg.textContent = e.message || 'Falha ao carregar o reconhecimento facial'; return; }
+  try { await CK.carregarFace(); msg.textContent = 'Baixando os rostos cadastrados…'; await CK.store.recRostos(SLUG, pin); await CK.abrirCam($('#fc-video'), lado.fc); } catch(e){ msg.textContent = e.message || 'Falha ao carregar o reconhecimento facial'; return; }
+  mostrarVirar('fc');
   const n = ps.filter(x => x.face).length;
   $('#fc-off').hidden = true; fcOn = true; fcPausa = false;
   msg.textContent = n ? `Olhe para a câmera · ${n} pessoa(s) com rosto cadastrado` : 'Ninguém deste evento cadastrou o rosto ainda.'; fcLoop();
@@ -275,6 +295,7 @@ function confirmar(m, v){
   achado = m; const cv = document.createElement('canvas'), s = Math.min(v.videoWidth, v.videoHeight); cv.width = cv.height = 240;
   cv.getContext('2d').drawImage(v, (v.videoWidth - s)/2, (v.videoHeight - s)/2, s, s, 0, 0, 240, 240);
   $('#fm-img').src = cv.toDataURL('image/jpeg', .8); // só na tela, não é salva
+  $('#fm-img').classList.toggle('direto', lado.fc !== 'user'); // câmera traseira não espelha
   $('#fm-nome').textContent = m.p.nome; $('#fm-info').textContent = [m.p.empresa, m.p.cargo].filter(Boolean).join(' · ');
   $('#fm-conf').textContent = 'Semelhança ' + (m.d < .4 ? 'alta' : 'boa') + ' (' + m.d.toFixed(2).replace('.', ',') + ')';
   $('#dlg-face').showModal();
