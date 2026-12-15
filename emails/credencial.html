@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Você tá na lista: {{evento}}</title>
+<!--
+  Tô na Lista · e-mail da credencial (enviado logo depois da inscrição)
+  Campos: {{primeiro_nome}} {{nome}} {{evento}} {{quando}} {{local}} {{codigo}} {{qr}} {{agenda_url}} {{retencao}} {{logo_url}}
+  {{qr}} é a imagem do QR code anexada ao e-mail (cid:qr). Tabelas e estilos na linha para funcionar no Gmail, Outlook e celular.
+-->
+<style>
+  @media (max-width:600px){
+    .caixa{width:100% !important;border-radius:0 !important}
+    .pad{padding-left:22px !important;padding-right:22px !important}
+    .titulo{font-size:24px !important;line-height:30px !important}
+    .qr{width:200px !important;height:200px !important}
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#F4F7F6;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F4F7F6">Seu QR code para entrar em {{evento}}. Guarde este e-mail.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F7F6">
+<tr><td align="center" style="padding:28px 12px">
+
+  <table role="presentation" class="caixa" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #E3EAE8">
+
+    <!-- topo -->
+    <tr><td class="pad" style="background:#0F3D3E;padding:22px 32px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td><img src="{{logo_url}}" width="131" height="36" alt="Tô na Lista" style="display:block;border:0;width:131px;height:36px"></td>
+        <td align="right" style="font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#FB923C">Credencial</td>
+      </tr></table>
+    </td></tr>
+
+    <!-- saudação -->
+    <tr><td class="pad" style="padding:34px 32px 8px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif">
+      <h1 class="titulo" style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em;color:#0F3D3E">Pronto, {{primeiro_nome}}!<br>Você tá na lista.</h1>
+      <p style="margin:12px 0 0;font-size:16px;line-height:24px;color:#4B5F5E">Guarde este e-mail. Na entrada, é só mostrar o QR code abaixo na recepção.</p>
+    </td></tr>
+
+    <!-- evento -->
+    <tr><td class="pad" style="padding:22px 32px 0">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFF7ED;border-left:4px solid #F97316;border-radius:10px">
+        <tr><td style="padding:16px 18px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif">
+          <div style="font-size:18px;line-height:24px;font-weight:700;color:#0F3D3E">{{evento}}</div>
+          <div style="margin-top:6px;font-size:15px;line-height:22px;color:#4B5F5E">&#128197;&nbsp; {{quando}}</div>
+          <div style="margin-top:2px;font-size:15px;line-height:22px;color:#4B5F5E">&#128205;&nbsp; {{local}}</div>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- QR code -->
+    <tr><td class="pad" align="center" style="padding:28px 32px 6px">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E3EAE8;border-radius:16px">
+        <tr><td align="center" style="padding:18px">
+          <img class="qr" src="{{qr}}" width="220" height="220" alt="QR code da credencial {{codigo}}" style="display:block;border:0;width:220px;height:220px">
+        </td></tr>
+      </table>
+      <div style="margin-top:12px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px;color:#6B7C7B">Código</div>
+      <div style="margin-top:2px;font-family:Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:.18em;color:#0F3D3E">{{codigo}}</div>
+    </td></tr>
+
+    <!-- agenda -->
+    <tr><td class="pad" align="center" style="padding:22px 32px 4px">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" bgcolor="#F97316" style="border-radius:12px">
+          <a href="{{agenda_url}}" style="display:inline-block;padding:14px 26px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;font-weight:700;color:#0A2E2F;text-decoration:none;border-radius:12px">Adicionar à agenda</a>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- dicas -->
+    <tr><td class="pad" style="padding:22px 32px 30px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #EEF2F1">
+        <tr><td style="padding-top:18px;font-size:14px;line-height:21px;color:#4B5F5E">
+          <b style="color:#0F3D3E">Sem o celular na hora?</b> Sem problema: diga seu nome ou CPF na recepção.<br>
+          <b style="color:#0F3D3E">A etiqueta sai na entrada,</b> com seu nome e empresa.
+        </td></tr>
+      </table>
+    </td></tr>
+
+  </table>
+
+  <!-- rodapé -->
+  <table role="presentation" class="caixa" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px">
+    <tr><td class="pad" style="padding:18px 32px 0;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#7C8C8B;text-align:center">
+      Você recebeu este e-mail porque se inscreveu em {{evento}}. Seus dados são usados só para o credenciamento deste evento e são apagados ou anonimizados {{retencao}} dias após o evento.<br><br>
+      <b style="color:#0F3D3E">Tô na Lista</b> · credenciamento de eventos
+    </td></tr>
+  </table>
+
+</td></tr>
+</table>
+</body>
+</html>
