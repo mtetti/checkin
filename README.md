@@ -38,19 +38,21 @@ admin.html        painel, relatórios, links, configuração, LGPD
 assets/core.js    camada de dados (demo ou Supabase), CPF, etiqueta, impressão, câmera e rosto
 config.js         conexão com o Supabase
 supabase/schema.sql  banco: tabelas, regras de acesso e funções
+supabase/sincronizacao.sql  atualização de dez/2026 para bancos já criados
 assets/style.css  estilos compartilhados
 ```
 
 ## Banco de dados (Supabase)
 
 - `supabase/schema.sql`: tabelas, regras de acesso, funções e dados de exemplo. Cole no SQL Editor e rode (pode rodar de novo sem perder dados).
+- `supabase/sincronizacao.sql`: para bancos criados antes de dez/2026. Acrescenta a sincronização por mudanças (só acrescenta; as páginas antigas continuam funcionando).
 - `config.js`: URL do projeto e chave **publishable** (pública por natureza). A chave secreta **nunca** vai para este repositório.
 - As tabelas ficam fechadas (RLS ligado, sem políticas). Tudo passa por funções:
   - **Público:** `ck_evento_publico` (sem PIN) e `ck_inscrever`
   - **Recepção:** `ck_rec_*`, sempre conferindo o PIN do evento
   - **Admin:** `ck_adm_*`, só para quem está logado e na tabela `ck_admins`
 - O primeiro usuário criado pelo `admin.html` vira administrador (gatilho `ck_primeiro_admin`). Outros admins: `insert into ck_admins(user_id, email) select id, email from auth.users where email = '...';`
-- Recepção e painel atualizam a cada 5 segundos.
+- Recepção e painel atualizam a cada 5 segundos, mas só baixam o que mudou: a lista inteira vem uma vez (`ck_rec_sync` / `ck_adm_sync` com `p_desde = 0`) e depois só as linhas alteradas e as excluídas. A recepção recebe uma linha enxuta (sem e-mail, LGPD nem rosto); os rostos vêm uma vez, só quando alguém abre o modo Rosto (`ck_rec_rostos`). Os dados do evento são relidos a cada 60 s.
 
 ## Bibliotecas (CDN)
 

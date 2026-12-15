@@ -77,7 +77,7 @@ function seed(){
  * Duas implementações com as mesmas funções:
  *  - demo: localStorage do navegador (sem config.js)
  *  - supabase: banco na nuvem, tudo via funções RPC (config.js preenchido)
- * Público: eventoPublico, inscrever | Recepção (PIN): recEntrar, recParticipantes, recCheckin, recInscrever, recRegistrar
+ * Público: eventoPublico, inscrever | Recepção (PIN): recEntrar, recParticipantes, recRostos, recCheckin, recInscrever, recRegistrar
  * Admin: admSessao, admLogin, admCriarConta, admSair, eventos, salvarEvento, participantes, remover, apagarBiometrias, anonimizar, registrar, logs
  */
 const semPin = ev => { if(!ev) return null; const x={...ev}; delete x.pin; return x; };
@@ -109,6 +109,7 @@ const storeDemo = {
     if(p.ci) return {p, ja:true};
     p.ci={ts:Date.now(), modo, por:por||'Recepção'}; registrar(d, e.id, por, `Check-in de ${p.nome} (${CK.MODO[modo]})`); raw.gravar(d); return {p, ja:false}; },
   async recInscrever(slug, pin, dados, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=inserir(d, e, dados, 'balcao', por||'Recepção'); raw.gravar(d); return p; },
+  async recRostos(){}, // na demo os rostos já vêm junto
   async recRegistrar(slug, pin, quem, acao){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem, acao); raw.gravar(d); },
   async admSessao(){ return sessionStorage.getItem('ck_admin')==='1' ? {admin:true, email:'Admin'} : null; },
   async admLogin(email, senha){ if(senha!==CK.SENHA_ADMIN_DEMO) throw new Error('Senha incorreta'); sessionStorage.setItem('ck_admin','1'); return {admin:true, email:'Admin'}; },
@@ -138,12 +139,41 @@ function storeSupabase(cfg){
   const rpc = async (fn, args) => { let r; try { r = await sb.rpc(fn, args||{}); } catch(e){ throw new Error(msg(e.message)); }
     if(r.error) throw new Error(msg(r.error.message)); return r.data; };
   const eu = () => rpc('ck_adm_eu');
+  /* lista local: baixa tudo uma vez e depois só o que mudou (ck_rec_sync / ck_adm_sync).
+   * Se o banco ainda não tiver as funções novas, volta para a lista completa. */
+  const listas = new Map();
+  let semSync = false;
+  const semFuncao = e => /could not find the function|PGRST202/i.test(e.message || '');
+  async function sincronizar(chave, chamar, antigo){
+    if(semSync) return antigo();
+    let L = listas.get(chave); if(!L){ L = {v:0, m:new Map(), rostos:new Map()}; listas.set(chave, L); }
+    for(let tent = 0; tent < 2; tent++){
+      let r; try { r = await chamar(L.v); } catch(e){ if(semFuncao(e)){ semSync = true; return antigo(); } throw e; }
+      if(r.tudo) L.m.clear();
+      for(const p of r.p){ if(p.f && L.rostos.has(p.id)) p.face = L.rostos.get(p.id); else if(p.f === false) L.rostos.delete(p.id); L.m.set(p.id, p); }
+      for(const id of r.rm){ L.m.delete(id); L.rostos.delete(id); }
+      L.v = r.v;
+      if(r.tudo || L.m.size === r.n) break;
+      L.v = 0; // a conta não bateu com o servidor: baixa tudo de novo
+    }
+    return [...L.m.values()];
+  }
   return {
     modo: 'supabase',
     eventoPublico: slug => rpc('ck_evento_publico', {p_slug:slug}),
     inscrever: (slug, dados) => rpc('ck_inscrever', {p_slug:slug, p_dados:dados}),
     recEntrar: (slug, pin, quem) => rpc('ck_rec_entrar', {p_slug:slug, p_pin:pin, p_quem:quem}),
-    recParticipantes: (slug, pin) => rpc('ck_rec_participantes', {p_slug:slug, p_pin:pin}),
+    recParticipantes: (slug, pin) => sincronizar('rec:' + slug, v => rpc('ck_rec_sync', {p_slug:slug, p_pin:pin, p_desde:v}),
+                                                   () => rpc('ck_rec_participantes', {p_slug:slug, p_pin:pin})),
+    // rostos só para quem abre o modo Rosto, e só os que ainda faltam
+    async recRostos(slug, pin){
+      const L = listas.get('rec:' + slug); if(!L) return;
+      const faltam = [...L.m.values()].filter(p => p.f && !L.rostos.has(p.id)).map(p => p.id);
+      for(let i = 0; i < faltam.length; i += 400){
+        const r = await rpc('ck_rec_rostos', {p_slug:slug, p_pin:pin, p_ids:faltam.slice(i, i + 400)}) || {};
+        for(const id in r){ L.rostos.set(id, r[id]); const p = L.m.get(id); if(p) p.face = r[id]; }
+      }
+    },
     recCheckin: (slug, pin, id, modo, por) => rpc('ck_rec_checkin', {p_slug:slug, p_pin:pin, p_id:id, p_modo:modo, p_por:por}),
     recInscrever: (slug, pin, dados, por) => rpc('ck_rec_inscrever', {p_slug:slug, p_pin:pin, p_dados:dados, p_por:por}),
     recRegistrar: (slug, pin, quem, acao) => rpc('ck_rec_registrar', {p_slug:slug, p_pin:pin, p_quem:quem, p_acao:acao}),
@@ -156,7 +186,8 @@ function storeSupabase(cfg){
     admSair: () => sb.auth.signOut(),
     eventos: () => rpc('ck_adm_eventos'),
     salvarEvento: ev => { const x={...ev}; if(!/^[0-9a-f-]{36}$/.test(x.id||'')) delete x.id; return rpc('ck_adm_salvar_evento', {p_ev:x}); },
-    participantes: evId => rpc('ck_adm_participantes', {p_ev:evId}),
+    participantes: evId => sincronizar('adm:' + evId, v => rpc('ck_adm_sync', {p_ev:evId, p_desde:v}),
+                                       () => rpc('ck_adm_participantes', {p_ev:evId})),
     remover: id => rpc('ck_adm_remover', {p_id:id}),
     apagarBiometrias: evId => rpc('ck_adm_apagar_bio', {p_ev:evId}),
     anonimizar: evId => rpc('ck_adm_anonimizar', {p_ev:evId}),
