@@ -232,9 +232,13 @@ CK.imprimirEtiqueta = (p, ev) => { const e=CK.ETQ[ev.etq]||CK.ETQ['90x50']; CK.i
 const streams = new Set();
 CK.abrirCam = async (video, facing) => {
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Câmera indisponível. Use o Chrome em um endereço https.');
-  let s; try { s = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}, width:{ideal:640}, height:{ideal:480}}, audio:false}); }
+  // pede exatamente a câmera escolhida (frontal/traseira); se o aparelho não souber dizer, aceita a que houver
+  const pedir = f => navigator.mediaDevices.getUserMedia({video:{facingMode:f, width:{ideal:640}, height:{ideal:480}}, audio:false});
+  let s; try { try { s = await pedir({exact:facing}); } catch(e){ if(e.name==='NotAllowedError') throw e; s = await pedir({ideal:facing}); } }
   catch(e){ throw new Error(e.name==='NotAllowedError' ? 'Permissão da câmera negada. Libere no cadeado ao lado do endereço.' : 'Não foi possível abrir a câmera.'); }
   streams.add(s); video.srcObject=s; await video.play(); return s; };
+// quantas câmeras o aparelho tem (o botão de virar só aparece com mais de uma)
+CK.contarCams = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length; } catch(e){ return 0; } };
 CK.fecharCam = video => { const s=video.srcObject; if(s){ s.getTracks().forEach(t=>t.stop()); streams.delete(s); } video.srcObject=null; };
 let faceReady = null;
 CK.carregarFace = () => { if(faceReady) return faceReady;
