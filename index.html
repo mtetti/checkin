@@ -6,64 +6,44 @@
 <meta name="theme-color" content="#0F3D3E">
 <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
-<meta name="description" content="Credenciamento e check-in de eventos: cadastro com QR code, recepção e relatórios.">
+<meta name="description" content="Check-in e credenciamento para eventos. Em breve.">
 <meta property="og:title" content="Tô na Lista">
-<meta property="og:description" content="Credenciamento e check-in de eventos: cadastro com QR code, recepção e relatórios.">
+<meta property="og:description" content="Check-in e credenciamento para eventos. Em breve.">
 <meta property="og:image" content="https://tonalista.events/assets/logo/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
-<title>Tô na Lista · credenciamento de eventos</title>
+<title>Tô na Lista · em construção</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.hero{background:var(--pet);color:#fff;padding:22px 0 90px}
-.hero .brand{margin-bottom:40px}
-.hero h1{font-size:clamp(28px,5vw,40px);color:#fff;max-width:18ch;line-height:1.15}
-.hero p{font-size:17px;max-width:56ch;color:#C9DCDA;margin:12px 0 0}
-.evs{display:grid;gap:14px;margin-top:-56px}
-.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(15,23,42,.08)}
-.ev .bt{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:700px){.ev{grid-template-columns:minmax(0,1fr)}.ev .bt .btn{flex:1}}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin:22px 0 50px}
-.steps div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.steps b{display:block;font-size:15px;margin-bottom:4px}
+html,body{background:var(--pet);color:#fff;height:100%}
+.tela{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:48px 20px 28px;text-align:center}
+.meio{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:26px}
+.tela .logo{width:min(260px,62vw);height:auto}
+.selo{display:inline-block;background:var(--lar);color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;border-radius:999px}
+.tela h1{font-size:clamp(30px,6vw,46px);font-weight:800;color:#fff;max-width:16ch;line-height:1.1}
+.tela p{margin:0;color:#C9DCDA;font-size:17px;max-width:42ch}
+.barra{width:min(320px,70vw);height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.barra i{display:block;height:100%;width:40%;border-radius:inherit;background:var(--lar);animation:anda 1.8s ease-in-out infinite}
+@keyframes anda{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.barra i{animation:none;width:62%}}
+.rodape{padding-top:28px;font-size:13px;color:#8FB3B0}
+.rodape a{color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35)}
+.rodape a:hover{border-bottom-color:var(--lar)}
 </style>
 </head>
 <body>
-<div class="demo">Versão de teste com dados fictícios</div>
-<header class="hero"><div class="wrap">
-  <div class="brand"><img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="124" height="34"><small>BFLAB + Mtetti</small></div>
-  <h1>Check-in e credenciamento para eventos</h1>
-  <p>Cada evento tem três links: o cadastro do participante, a recepção protegida por PIN e o painel do organizador.</p>
-</div></header>
-<main class="wrap">
-  <section class="evs" id="evs"></section>
-  <section class="steps">
-    <div><b>Teste o fluxo completo</b><span class="mut small">Faça uma inscrição pelo Cadastro e veja ela aparecer na Recepção em poucos segundos.</span></div>
-    <div><b>Admin</b><span class="mut small" id="dica-admin">Nesta versão de teste: senha <code>bflab2026</code></span></div>
-    <div><b>Câmera</b><span class="mut small">QR code e rosto precisam de permissão para a câmera.</span></div>
-  </section>
+<main class="tela">
+  <div class="meio">
+  <img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="260" height="71">
+  <span class="selo">Em construção</span>
+  <h1>Check-in de eventos sem fila e sem papel</h1>
+  <p>Nosso site está sendo preparado. Em breve, tudo sobre o Tô na Lista por aqui.</p>
+  <div class="barra" aria-hidden="true"><i></i></div>
+  </div>
+  <div class="rodape">Organizador? <a href="admin.html">Acesse o painel</a></div>
 </main>
-<script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="assets/core.js"></script>
-<script>
-{
-const {$, esc} = CK;
-async function render(){
-  let evs = [];
-  if(CK.store.modo === 'demo') evs = await CK.store.eventos();
-  else { try { const e = await CK.store.eventoPublico('encontro-fornecedores'); if(e) evs = [{...e, pin:'1234'}]; } catch(x){ $('#evs').innerHTML = `<div class="card"><p style="margin:0">${esc(x.message)}</p></div>`; return; } }
-  $('#evs').innerHTML = evs.map(e => `<div class="card ev"><div><h2>${esc(e.nome)}</h2><p class="mut small" style="margin:6px 0 0">${esc([CK.dataBR(e.data), e.local].filter(Boolean).join(' · '))}</p><span class="tag blue" style="margin-top:10px">PIN da recepção: ${esc(e.pin)}</span></div>
-    <div class="bt"><a class="btn hot" href="cadastro.html?e=${encodeURIComponent(e.slug)}">Cadastro</a><a class="btn" href="recepcao.html?e=${encodeURIComponent(e.slug)}">Recepção</a><a class="btn ghost" href="admin.html?e=${encodeURIComponent(e.slug)}">Admin</a></div></div>`).join('')
-    + (CK.store.modo === 'demo' ? '' : '<p class="mut small" style="margin:0">Os outros eventos aparecem no Admin.</p>')
-    || '<div class="card"><p style="margin:0">Nenhum evento. Crie um no <a href="admin.html">Admin</a>.</p></div>';
-}
-if(CK.store.modo !== 'demo') $('#dica-admin').textContent = 'Entre com seu e-mail e senha. A primeira conta criada vira administradora.';
-render(); CK.aoMudar(render);
-}
-</script>
 </body>
 </html>

@@ -16,13 +16,14 @@ Sistema web de check-in e credenciamento para eventos: cadastro público, recep�
 | `recepcao.html?e=<evento>` | Recepcionista | PIN do evento + nome |
 | `admin.html` | Organizador | E-mail e senha (a primeira conta criada vira administradora) |
 | `telao.html` | Telão de LED do sorteio | Aberta pelo admin (Sorteio › Telão de LED), no mesmo computador |
-| `index.html` | Testes | Lista os eventos com os 3 links |
+| `index.html` | Público | Tela "em construção" com link para o painel |
+| `testes.html` | Testes | Lista os eventos de exemplo com os 3 links (não aparece em buscadores) |
 
 Evento de exemplo: `encontro-fornecedores`, PIN `1234`.
 
 ## Como testar
 
-1. Abra `index.html` (GitHub Pages ou servidor local, a câmera só funciona em `https` ou `localhost`).
+1. Abra `testes.html` (GitHub Pages ou servidor local, a câmera só funciona em `https` ou `localhost`).
 2. Abra o **Cadastro** numa aba e a **Recepção** em outra. As inscrições aparecem na recepção na hora.
 3. Facial: no cadastro, marque a autorização e tire a selfie. Na recepção, use a aba **Rosto**.
 4. No **Admin**: painel, relatórios com filtros (Excel e PDF), links e QR do evento, configuração de campos, modos e etiqueta, e a aba de LGPD.
@@ -32,7 +33,8 @@ Servidor local: `python3 -m http.server` na pasta do projeto e abra `http://loca
 ## Estrutura
 
 ```
-index.html        página de testes
+index.html        tela "em construção" (página inicial do domínio)
+testes.html       página de testes
 cadastro.html     inscrição do participante (+ selfie opcional)
 recepcao.html     check-in: nome/CPF, QR code, rosto, cadastro rápido
 admin.html        painel, relatórios (filtros, resumo por grupo, importar lista), sorteio, links, configuração, LGPD
