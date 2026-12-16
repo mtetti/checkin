@@ -15,6 +15,7 @@ Sistema web de check-in e credenciamento para eventos: cadastro público, recep�
 | `cadastro.html?e=<evento>` | Participante | Público, só o formulário |
 | `recepcao.html?e=<evento>` | Recepcionista | PIN do evento + nome |
 | `admin.html` | Organizador | E-mail e senha (a primeira conta criada vira administradora) |
+| `telao.html` | Telão de LED do sorteio | Aberta pelo admin (Sorteio › Telão de LED), no mesmo computador |
 | `index.html` | Testes | Lista os eventos com os 3 links |
 
 Evento de exemplo: `encontro-fornecedores`, PIN `1234`.
@@ -34,11 +35,13 @@ Servidor local: `python3 -m http.server` na pasta do projeto e abra `http://loca
 index.html        página de testes
 cadastro.html     inscrição do participante (+ selfie opcional)
 recepcao.html     check-in: nome/CPF, QR code, rosto, cadastro rápido
-admin.html        painel, relatórios, links, configuração, LGPD
+admin.html        painel, relatórios (filtros, resumo por grupo, importar lista), sorteio, links, configuração, LGPD
+telao.html        2ª tela do sorteio para telão de LED (tamanho e posição em pixels)
 assets/core.js    camada de dados (demo ou Supabase), CPF, etiqueta, impressão, câmera e rosto
 config.js         conexão com o Supabase
 supabase/schema.sql  banco: tabelas, regras de acesso e funções
 supabase/sincronizacao.sql  atualização de dez/2026 para bancos já criados
+supabase/cidade-sorteio.sql  cidade/UF e número de chegada (rodar depois do sincronizacao.sql)
 assets/style.css  estilos compartilhados
 ```
 
@@ -46,6 +49,7 @@ assets/style.css  estilos compartilhados
 
 - `supabase/schema.sql`: tabelas, regras de acesso, funções e dados de exemplo. Cole no SQL Editor e rode (pode rodar de novo sem perder dados).
 - `supabase/sincronizacao.sql`: para bancos criados antes de dez/2026. Acrescenta a sincronização por mudanças (só acrescenta; as páginas antigas continuam funcionando).
+- `supabase/cidade-sorteio.sql`: depois do anterior. Campos Cidade e Estado (UF) e o número de chegada: cada check-in recebe 1, 2, 3… por evento (contador `ci_seq` travado na transação, sem repetir nem pular com várias mesas), guardado em `ci.n`, impresso na etiqueta (opção `num_etq`) e usado no sorteio. Numera também os check-ins que já existiam. Traz ainda `ck_adm_importar`: importa até 1000 pessoas por chamada de uma planilha (origem `lista`; só o nome é obrigatório; pula quem já está no evento).
 - `config.js`: URL do projeto e chave **publishable** (pública por natureza). A chave secreta **nunca** vai para este repositório.
 - As tabelas ficam fechadas (RLS ligado, sem políticas). Tudo passa por funções:
   - **Público:** `ck_evento_publico` (sem PIN) e `ck_inscrever`
@@ -53,6 +57,10 @@ assets/style.css  estilos compartilhados
   - **Admin:** `ck_adm_*`, só para quem está logado e na tabela `ck_admins`
 - O primeiro usuário criado pelo `admin.html` vira administrador (gatilho `ck_primeiro_admin`). Outros admins: `insert into ck_admins(user_id, email) select id, email from auth.users where email = '...';`
 - Recepção e painel atualizam a cada 5 segundos, mas só baixam o que mudou: a lista inteira vem uma vez (`ck_rec_sync` / `ck_adm_sync` com `p_desde = 0`) e depois só as linhas alteradas e as excluídas. A recepção recebe uma linha enxuta (sem e-mail, LGPD nem rosto); os rostos vêm uma vez, só quando alguém abre o modo Rosto (`ck_rec_rostos`). Os dados do evento são relidos a cada 60 s.
+
+## Importar lista
+
+No admin, Relatórios › Importar lista: planilha do Excel (.xlsx), CSV (ponto e vírgula ou vírgula, UTF-8 ou o padrão do Excel em português) ou colar as colunas direto do Excel. O .xlsx é lido no navegador, sem biblioteca (é um zip de XML; usa `DecompressionStream`). As colunas são reconhecidas pelos títulos (Nome, CPF, E-mail, Empresa, Cargo, Setor, Cidade, UF/Estado, Faixa etária) e podem ser trocadas antes de importar. CPF que o Excel guardou como número volta com os zeros da frente; estado por extenso vira UF.
 
 ## Bibliotecas (CDN)
 

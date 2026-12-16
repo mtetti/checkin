@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<title>Telão · Sorteio · Tô na Lista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  Tô na Lista · 2ª tela do sorteio (telão de LED)
+  Abre pelo admin (Sorteio > Telão de LED). Recebe o que acontece no sorteio pelo próprio navegador
+  (BroadcastChannel), sem passar pelo servidor: as duas janelas precisam estar no mesmo computador.
+  A área do sorteio tem o tamanho exato do painel (largura × altura em pixels) e começa na posição X, Y.
+-->
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#fff}
+body.cheia{cursor:none}
+#palco{position:absolute;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+#palco.pet{background:#0F3D3E}#palco.preto{background:#000}
+.ln{white-space:nowrap;line-height:1.05;max-width:92%}
+#rot{font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#FB923C}
+#num{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#nome{font-weight:700}#info{color:#C9DCDA;font-weight:500}
+#palco.preto #info{color:#B8C4C3}
+#palco.girando #num,#palco.girando #nome{opacity:.55}
+#palco.ganhou #num{color:#F97316;animation:pulo .6s ease-out}
+@keyframes pulo{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+#marca{position:absolute;left:0;right:0;bottom:3%;display:flex;gap:2%;align-items:center;justify-content:center;opacity:.9}
+#marca img{display:block}#marca span{color:#C9DCDA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+#grade{position:absolute;left:0;top:0;pointer-events:none}
+#dica{position:fixed;right:16px;bottom:16px;max-width:360px;background:rgba(255,255,255,.95);color:#0F3D3E;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4);cursor:pointer;z-index:9}
+#dica b{display:block;font-size:15px;margin-bottom:4px}
+body.cheia #dica{display:none}
+</style>
+</head>
+<body>
+<div id="palco" class="pet">
+  <div class="ln" id="rot"></div>
+  <div class="ln" id="num"></div>
+  <div class="ln" id="nome"></div>
+  <div class="ln" id="info"></div>
+  <div id="marca"><img id="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista"><span id="evn"></span></div>
+  <canvas id="grade" hidden></canvas>
+</div>
+<div id="dica" role="button" tabindex="0"><b>2ª tela do sorteio</b>Arraste esta janela para o monitor ou a saída do telão e clique aqui para tela cheia. As medidas se ajustam no admin, em Sorteio › Telão de LED.<br><span id="med"></span></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const PADRAO = {w:1920, h:1080, x:0, y:0, fundo:'pet', escala:100, marca:true, real:true};
+const ler = () => { try { return {...PADRAO, ...JSON.parse(localStorage.getItem('ck_telao_cfg') || '{}')}; } catch(e){ return {...PADRAO}; } };
+let cfg = ler(), est = {fase:'parado', modo:'num', ev:''}, teste = false;
+const ch = 'BroadcastChannel' in window ? new BroadcastChannel('ck-telao') : null;
+
+// px do painel -> px da página (o zoom do Windows de 125% ou 150% muda a conta)
+const k = () => cfg.real ? (window.devicePixelRatio || 1) : 1;
+function aplicar(){
+  const p = $('#palco'), K = k();
+  Object.assign(p.style, {left: cfg.x / K + 'px', top: cfg.y / K + 'px', width: cfg.w / K + 'px', height: cfg.h / K + 'px'});
+  p.className = cfg.fundo === 'preto' ? 'preto' : 'pet';
+  $('#med').textContent = `Área do sorteio: ${cfg.w} × ${cfg.h} px a partir de X ${cfg.x}, Y ${cfg.y}.`;
+  grade(); desenhar();
+}
+// cabe na largura: diminui a letra até a linha caber
+function caber(el, px){ el.style.fontSize = px + 'px'; let t = 0; while(el.scrollWidth > el.clientWidth + 1 && t++ < 40){ px *= .92; el.style.fontSize = px + 'px'; } }
+function desenhar(){
+  const p = $('#palco'), H = cfg.h / k(), e = cfg.escala / 100, num = est.modo === 'num';
+  p.classList.toggle('girando', est.fase === 'girando'); p.classList.toggle('ganhou', est.fase === 'ganhou');
+  const ativo = est.fase !== 'parado';
+  $('#rot').textContent = !ativo ? 'Sorteio' : est.fase === 'girando' ? 'Sorteando…' : num ? 'Número sorteado' : 'Nome sorteado';
+  $('#num').textContent = !ativo ? (num ? '?' : 'Quem será?') : num ? (est.n ?? '') : (est.nome || '');
+  $('#nome').textContent = ativo && num && est.mostra ? (est.nome || '') : '';
+  $('#info').textContent = ativo && (!num || est.mostra) ? (est.empresa || '') : '';
+  const marca = cfg.marca && H >= 120;
+  $('#marca').hidden = !marca; $('#evn').textContent = est.ev || '';
+  const lg = $('#logo'); lg.style.height = H * .07 * e + 'px'; $('#evn').style.fontSize = H * .045 * e + 'px';
+  const util = marca ? .86 : 1; // espaço que sobra acima da marca
+  p.style.paddingBottom = marca ? H * .1 + 'px' : '0';
+  caber($('#rot'), H * .07 * e * util);
+  caber($('#num'), H * (num ? .46 : .2) * e * util);
+  caber($('#nome'), H * .12 * e * util);
+  caber($('#info'), H * .075 * e * util);
+  ['#nome', '#info'].forEach(s => $(s).style.display = $(s).textContent ? '' : 'none');
+}
+// grade de teste: bordas, linhas a cada 64 px e a medida no centro, em pixels reais do painel
+function grade(){
+  const c = $('#grade'); c.hidden = !teste; if(!teste) return;
+  const K = k(); c.width = cfg.w; c.height = cfg.h; c.style.width = cfg.w / K + 'px'; c.style.height = cfg.h / K + 'px';
+  const g = c.getContext('2d'); g.clearRect(0, 0, cfg.w, cfg.h); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, cfg.w, cfg.h);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath();
+  for(let x = 64; x < cfg.w; x += 64){ g.moveTo(x + .5, 0); g.lineTo(x + .5, cfg.h); }
+  for(let y = 64; y < cfg.h; y += 64){ g.moveTo(0, y + .5); g.lineTo(cfg.w, y + .5); }
+  g.stroke(); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(0, 0); g.lineTo(cfg.w, cfg.h); g.moveTo(cfg.w, 0); g.lineTo(0, cfg.h); g.stroke();
+  g.strokeStyle = '#F97316'; g.lineWidth = 2; g.strokeRect(1, 1, cfg.w - 2, cfg.h - 2);
+  const q = Math.max(8, Math.round(Math.min(cfg.w, cfg.h) * .06));
+  [['#ef4444', 0, 0], ['#22c55e', cfg.w - q, 0], ['#3b82f6', 0, cfg.h - q], ['#eab308', cfg.w - q, cfg.h - q]].forEach(([cor, x, y]) => { g.fillStyle = cor; g.fillRect(x, y, q, q); });
+  const f = Math.max(10, Math.round(cfg.h * .1)); g.font = `800 ${f}px Inter, Arial, sans-serif`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(`${cfg.w} × ${cfg.h} px`, cfg.w / 2, cfg.h / 2);
+}
+if(ch){
+  ch.onmessage = e => { const m = e.data || {};
+    if(m.t === 'cfg'){ cfg = {...PADRAO, ...m.cfg}; aplicar(); }
+    if(m.t === 'estado'){ est = m; desenhar(); }
+    if(m.t === 'teste'){ teste = !!m.on; grade(); } };
+  ch.postMessage({t:'oi'});                                       // pede ao admin a configuração e o sorteio atual
+  setInterval(() => ch.postMessage({t:'pong'}), 2000);           // o admin mostra "conectado"
+} else { $('#dica').innerHTML = '<b>Navegador sem suporte</b>Use o Chrome ou o Edge atualizados para a 2ª tela.'; }
+window.addEventListener('storage', e => { if(e.key === 'ck_telao_cfg'){ cfg = ler(); aplicar(); } });
+window.addEventListener('resize', aplicar);
+const cheia = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+$('#dica').addEventListener('click', cheia); $('#dica').addEventListener('keydown', e => { if(e.key === 'Enter') cheia(); });
+document.addEventListener('dblclick', () => document.fullscreenElement ? document.exitFullscreen() : cheia());
+document.addEventListener('fullscreenchange', () => document.body.classList.toggle('cheia', !!document.fullscreenElement));
+document.fonts && document.fonts.ready.then(desenhar);
+aplicar();
+}
+</script>
+</body>
+</html>
