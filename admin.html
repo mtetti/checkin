@@ -63,6 +63,12 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 .lk{display:grid;gap:12px;align-content:start}.lk .row{display:flex;gap:8px;flex-wrap:wrap}.lk .row input{flex:1 1 240px;font-size:14px}
 .qrbox{width:200px;background:#fff;padding:12px;border-radius:14px;border:1px solid var(--line)}
 .pinbig{font-size:40px;font-weight:800;letter-spacing:.2em;color:var(--lar-d)}
+#dlg-imp{width:min(760px,96vw)}#dlg-imp .dlg{padding:22px;display:grid;gap:14px}#dlg-imp h2{margin:0;font-size:20px}
+.imp-ent{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#imp-txt{width:100%;min-height:110px;font:14px/1.45 Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box;resize:vertical}
+.imp-map{width:100%;border-collapse:collapse;font-size:13px}.imp-map th,.imp-map td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.imp-map td.ex{color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imp-map select{min-height:34px;font-size:13px}
+#imp-resumo{margin:0;font-size:14px;line-height:1.5}#imp-resumo b{color:var(--pet)}
 .resumo{border-top:1px solid var(--line2);padding-top:14px;margin:4px 0 16px}
 .resumo label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}.resumo select{min-height:36px;font-size:14px}
 .gt td.n,.gt th.n{text-align:right;font-variant-numeric:tabular-nums}.gt tfoot td{font-weight:700;border-top:2px solid var(--line)}
@@ -166,13 +172,14 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
             <label>Cidade<select id="f-cid"></select></label>
             <label>Estado<select id="f-uf"></select></label>
             <label>Modo<select id="f-modo"><option value="">Todos</option><option value="qr">QR code</option><option value="nome">Nome/CPF</option><option value="facial">Rosto</option><option value="balcao">Balcão</option></select></label>
-            <label>Origem<select id="f-orig"><option value="">Todas</option><option value="pre">Pré-cadastro</option><option value="balcao">Na hora</option></select></label>
+            <label>Origem<select id="f-orig"><option value="">Todas</option><option value="pre">Pré-cadastro</option><option value="balcao">Na hora</option><option value="lista">Lista importada</option></select></label>
             <label>Check-in a partir de<input id="f-de" type="time"></label>
             <label>Check-in até<input id="f-ate" type="time"></label>
           </div>
           <div class="rep-bar">
             <b id="rep-n">0 participantes</b>
             <button class="btn ghost sm" id="f-limpar" type="button">Limpar filtros</button>
+            <button class="btn sm" id="rep-imp" type="button">Importar lista</button>
             <button class="btn sm" id="rep-csv" type="button">Exportar lista (Excel)</button>
             <button class="btn sm" id="rep-pdf" type="button">Imprimir / PDF</button>
           </div>
@@ -304,6 +311,22 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
   </div>
 </div>
 
+<dialog id="dlg-imp"><div class="dlg">
+  <h2>Importar lista de participantes</h2>
+  <p class="mut small" style="margin:0">Planilha do Excel (.xlsx) ou CSV, uma pessoa por linha. Só o nome é obrigatório; CPF, e-mail, empresa e os outros campos entram se estiverem na planilha. <a href="#" id="imp-modelo">Baixar modelo</a></p>
+  <div class="imp-ent"><label class="btn ghost sm" style="cursor:pointer">Escolher arquivo<input type="file" id="imp-arq" accept=".xlsx,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" hidden></label><span class="mut small" id="imp-nome"></span></div>
+  <details id="imp-colar"><summary class="small" style="cursor:pointer;font-weight:600">Ou cole a lista aqui</summary>
+    <textarea id="imp-txt" placeholder="Um nome por linha, ou copie as colunas direto do Excel ou do Google Planilhas e cole aqui"></textarea></details>
+  <div id="imp-prev" hidden style="display:grid;gap:10px">
+    <label class="chk"><input type="checkbox" id="imp-cab"> <span>A primeira linha é o cabeçalho (títulos das colunas)</span></label>
+    <div style="overflow-x:auto"><table class="imp-map"><thead><tr><th>Coluna</th><th>Exemplo</th><th>Vai para</th></tr></thead><tbody id="imp-cols"></tbody></table></div>
+    <label class="chk"><input type="checkbox" id="imp-pular" checked> <span>Pular quem já está na lista (mesmo CPF; sem CPF, mesmo nome)</span></label>
+    <p id="imp-resumo"></p>
+  </div>
+  <p class="err" id="imp-err" role="alert" style="margin:0"></p>
+  <div class="actions"><button class="btn hot" id="imp-ir" type="button" disabled>Importar</button><button class="btn ghost" id="imp-fechar" type="button">Cancelar</button></div>
+</div></dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -418,7 +441,7 @@ function filtrar(){
     .sort((a,b) => a.nome.localeCompare(b.nome));
 }
 const COLS = [['Nome',x=>x.nome],['CPF',x=>x.cpf?CK.fmtCPF(x.cpf):''],['E-mail',x=>x.email],['Empresa',x=>x.empresa],['Cargo',x=>x.cargo],['Setor',x=>x.setor],['Cidade',x=>x.cidade||''],['UF',x=>x.uf||''],['Faixa etária',x=>x.idade],
-  ['Status',x=>x.ci?'Presente':'Aguardando'],['Nº',x=>x.ci&&x.ci.n?x.ci.n:''],['Check-in',x=>x.ci?CK.dataHora(x.ci.ts):''],['Modo',x=>x.ci?MODO[x.ci.modo]:''],['Recepcionista',x=>x.ci?x.ci.por:''],['Origem',x=>x.origem==='balcao'?'Na hora':'Pré-cadastro'],['Rosto',x=>x.face?'Sim':'Não']];
+  ['Status',x=>x.ci?'Presente':'Aguardando'],['Nº',x=>x.ci&&x.ci.n?x.ci.n:''],['Check-in',x=>x.ci?CK.dataHora(x.ci.ts):''],['Modo',x=>x.ci?MODO[x.ci.modo]:''],['Recepcionista',x=>x.ci?x.ci.por:''],['Origem',x=>CK.ORIGEM[x.origem]||'Pré-cadastro'],['Rosto',x=>x.face?'Sim':'Não']];
 const NA_TELA = ['Nome','Empresa','Cargo','Setor','Cidade','Faixa etária','Status','Nº','Check-in','Modo','Origem'];
 function relatorio(refazer){
   if(refazer){ opcoes($('#f-emp'), uniq('empresa'), 'Todas'); opcoes($('#f-set'), uniq('setor'), 'Todos'); opcoes($('#f-car'), uniq('cargo'), 'Todos'); opcoes($('#f-ida'), FAIXAS, 'Todas');
@@ -447,7 +470,7 @@ const hh = ts => String(new Date(ts).getHours()).padStart(2,'0') + 'h';
 const GRUPOS = {
   empresa:['Empresa', x => x.empresa], setor:['Setor', x => x.setor], cargo:['Cargo', x => x.cargo], idade:['Faixa etária', x => x.idade, FAIXAS],
   cidade:['Cidade', x => x.cidade ? chaveCid(x) : ''], uf:['Estado', x => x.uf], modo:['Modo de check-in', x => x.ci ? MODO[x.ci.modo] : ''],
-  origem:['Origem', x => x.origem === 'balcao' ? 'Na hora' : 'Pré-cadastro'], hora:['Hora do check-in', x => x.ci ? hh(x.ci.ts) : ''], por:['Recepcionista', x => x.ci ? x.ci.por : '']
+  origem:['Origem', x => CK.ORIGEM[x.origem] || 'Pré-cadastro'], hora:['Hora do check-in', x => x.ci ? hh(x.ci.ts) : ''], por:['Recepcionista', x => x.ci ? x.ci.por : '']
 };
 function agrupar(r){
   const g = GRUPOS[$('#g-por').value] || GRUPOS.empresa, nomes = $('#g-por').value === 'cidade' ? new Map(cidades(r).map(c => [c.k, c.l])) : null, m = new Map();
@@ -476,6 +499,79 @@ $('#g-csv').addEventListener('click', () => { const r = filtrar(), {nome, linhas
 $('#rep-pdf').addEventListener('click', () => { const r = filtrar(), cs = COLS.filter(c => ['Nome','Empresa','Cargo','Setor','Status','Check-in','Modo'].includes(c[0]));
   CK.imprimir(`<div class="prt"><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))} · ${r.length} participantes · ${r.filter(x => x.ci).length} presentes · gerado em ${CK.dataHora(Date.now())}</p><table><thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cs.map(c => `<td>${esc(c[1](x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, '@page{size:A4;margin:12mm}', 'print-report');
   CK.store.registrar(ev.id, QUEM, 'Relatório impresso').catch(()=>{}); });
+
+/* ---------- importar lista (Excel, CSV ou colado) ---------- */
+const SINONIMOS = {nome:['nome','nome completo','nomes','participante','participantes','convidado','convidados','name','full name'], cpf:['cpf','documento','doc','cpf do participante'],
+  email:['email','e mail','mail','correio eletronico'], empresa:['empresa','companhia','company','organizacao','instituicao','razao social'], cargo:['cargo','funcao','profissao','job title'],
+  setor:['setor','departamento','area','depto'], cidade:['cidade','municipio','city'], uf:['uf','estado','state'], idade:['faixa etaria','faixa','idade']};
+let impLinhas = [], impMapa = [];
+const chaveCab = h => CK.norm(h).replace(/[^a-z0-9]+/g, ' ').trim();
+const adivinhar = cab => cab.map(h => Object.keys(SINONIMOS).find(k => SINONIMOS[k].includes(chaveCab(h))) || '');
+function impCarregar(linhas){
+  impLinhas = linhas.map(l => l.map(c => String(c ?? '').trim())).filter(l => l.some(Boolean));
+  $('#imp-err').textContent = ''; $('#imp-prev').hidden = !impLinhas.length; $('#imp-ir').disabled = !impLinhas.length;
+  if(!impLinhas.length){ $('#imp-err').textContent = 'Não encontrei nenhum nome.'; return; }
+  const cab = adivinhar(impLinhas[0]), temCab = cab.includes('nome');
+  $('#imp-cab').checked = temCab;
+  const ncol = Math.max(...impLinhas.map(l => l.length));
+  if(temCab) impMapa = Array.from({length: ncol}, (_, i) => cab[i] || '');
+  else { // sem títulos: descobre pelo conteúdo (CPF, e-mail) e a primeira coluna de texto vira o nome
+    const amostra = impLinhas.slice(0, 50); impMapa = Array(ncol).fill('');
+    for(let i = 0; i < ncol; i++){ const vs = amostra.map(l => l[i] || '').filter(Boolean); if(!vs.length) continue;
+      if(vs.filter(v => /@/.test(v)).length > vs.length / 2 && !impMapa.includes('email')) impMapa[i] = 'email';
+      else if(vs.filter(v => /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$|^\d{9,11}$/.test(v)).length > vs.length / 2 && !impMapa.includes('cpf')) impMapa[i] = 'cpf';
+      else if(!impMapa.includes('nome') && vs.filter(v => /[a-zà-ú]{2}/i.test(v)).length > vs.length / 2) impMapa[i] = 'nome'; } }
+  impDesenhar();
+}
+function impDesenhar(){
+  const cab = $('#imp-cab').checked, dados = cab ? impLinhas.slice(1) : impLinhas, ncol = impMapa.length;
+  const ops = [['', 'Ignorar'], ...CAMPOS.map(f => [f.k, f.l])];
+  $('#imp-cols').innerHTML = Array.from({length: ncol}, (_, i) => { const ex = dados.map(l => l[i]).filter(Boolean).slice(0, 3).join(' · ');
+    return `<tr><td>${cab ? esc(impLinhas[0][i] || 'Coluna ' + (i + 1)) : 'Coluna ' + (i + 1)}</td><td class="ex" title="${esc(ex)}">${esc(ex) || '<i>vazia</i>'}</td><td><select data-i="${i}">${ops.map(([k, l]) => `<option value="${k}"${impMapa[i] === k ? ' selected' : ''}>${l}</option>`).join('')}</select></td></tr>`; }).join('');
+  const r = impMontar();
+  const dup = impMapa.filter(Boolean).find((k, i, a) => a.indexOf(k) !== i);
+  if(!impMapa.includes('nome') || dup){ $('#imp-resumo').innerHTML = !impMapa.includes('nome') ? 'Escolha qual coluna tem o <b>nome</b>.' : `Duas colunas estão indo para o mesmo campo (${esc(CAMPOS.find(f => f.k === dup).l)}).`; $('#imp-ir').disabled = true; return; }
+  const ja = r.lista.filter(x => $('#imp-pular').checked && ((x.cpf && ps.some(p => p.cpf === x.cpf)) || (!x.cpf && nomesNoEvento().has(CK.norm(x.nome).trim().replace(/\s+/g, ' '))))).length;
+  const n = r.lista.length - ja;
+  $('#imp-resumo').innerHTML = `<b>${n} pessoa${n === 1 ? '' : 's'}</b> para importar` + [r.semNome ? `${r.semNome} linha(s) sem nome serão puladas` : '', ja ? `${ja} já estão na lista e serão puladas` : '',
+    r.cpfRuim ? `${r.cpfRuim} CPF(s) inválido(s): a pessoa entra sem CPF` : '', r.mailRuim ? `${r.mailRuim} e-mail(s) inválido(s): a pessoa entra sem e-mail` : ''].filter(Boolean).map(t => ' · ' + t).join('');
+  $('#imp-ir').disabled = !n; $('#imp-ir').textContent = n ? `Importar ${n} pessoa${n === 1 ? '' : 's'}` : 'Importar';
+}
+const nomesNoEvento = () => new Set(ps.map(p => CK.norm(p.nome).trim().replace(/\s+/g, ' ')));
+function impMontar(){
+  const cab = $('#imp-cab').checked, ini = cab ? 1 : 0, lista = []; let semNome = 0, cpfRuim = 0, mailRuim = 0;
+  impLinhas.slice(ini).forEach((l, j) => { const x = {l: j + ini + 1};
+    impMapa.forEach((k, i) => { if(k) x[k] = (l[i] || '').trim(); });
+    if(!x.nome){ semNome++; return; }
+    if(x.cpf){ let d = CK.soDig(x.cpf); if(d.length >= 9 && d.length < 11) d = d.padStart(11, '0'); // Excel come os zeros da frente
+      if(CK.cpfOK(d)) x.cpf = d; else { x.cpf = ''; cpfRuim++; } }
+    if(x.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)){ x.email = ''; mailRuim++; }
+    if(x.uf) x.uf = CK.ufDe(x.uf);
+    if(x.idade) x.idade = FAIXAS.find(f => CK.norm(f) === CK.norm(x.idade)) || '';
+    lista.push(x); });
+  return {lista, semNome, cpfRuim, mailRuim};
+}
+function impAbrir(){ impLinhas = []; impMapa = []; $('#imp-arq').value = ''; $('#imp-txt').value = ''; $('#imp-nome').textContent = ''; $('#imp-prev').hidden = true;
+  $('#imp-err').textContent = ''; $('#imp-ir').disabled = true; $('#imp-ir').textContent = 'Importar'; $('#dlg-imp').showModal(); }
+$('#rep-imp').addEventListener('click', impAbrir);
+$('#imp-fechar').addEventListener('click', () => $('#dlg-imp').close());
+$('#imp-arq').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return; $('#imp-nome').textContent = f.name; $('#imp-txt').value = '';
+  try { impCarregar(await CK.lerPlanilha(f)); } catch(x){ $('#imp-prev').hidden = true; $('#imp-ir').disabled = true; $('#imp-err').textContent = x.message || 'Não foi possível ler o arquivo'; } });
+$('#imp-txt').addEventListener('input', e => { $('#imp-nome').textContent = ''; $('#imp-arq').value = ''; impCarregar(CK.linhasDeTexto(e.target.value)); });
+$('#imp-cab').addEventListener('change', () => { if($('#imp-cab').checked){ const c = adivinhar(impLinhas[0] || []); if(c.includes('nome')) impMapa = impMapa.map((k, i) => c[i] || ''); } impDesenhar(); });
+$('#imp-pular').addEventListener('change', impDesenhar);
+$('#imp-cols').addEventListener('change', e => { const s = e.target.closest('select'); if(!s) return; impMapa[+s.dataset.i] = s.value; impDesenhar(); });
+$('#imp-modelo').addEventListener('click', e => { e.preventDefault();
+  CK.baixar('modelo-lista-tonalista.csv', csvDe(CAMPOS.map(f => f.l), [['Ana Ribeiro', '', 'ana@exemplo.com', 'Gerente', 'Tecnova', 'TI', 'Campinas', 'SP', '25 a 34'], ['Bruno Lima', '', '', '', '', '', '', '', '']]), 'text/csv;charset=utf-8'); });
+$('#imp-ir').addEventListener('click', async () => {
+  const {lista} = impMontar(), b = $('#imp-ir'); if(!lista.length) return;
+  b.disabled = true; let ok = 0; const ign = [];
+  try { for(let i = 0; i < lista.length; i += 500){ b.textContent = `Importando… ${Math.min(i + 500, lista.length)} de ${lista.length}`;
+      const r = await CK.store.importarLista(ev.id, lista.slice(i, i + 500), $('#imp-pular').checked, QUEM); ok += r.ok; ign.push(...r.ign); } }
+  catch(x){ $('#imp-err').textContent = (ok ? `${ok} importadas antes do erro. ` : '') + x.message; b.disabled = false; b.textContent = 'Tentar de novo'; await carregar(true); return; }
+  $('#dlg-imp').close(); await carregar(true);
+  CK.toast(`${ok} pessoa${ok === 1 ? '' : 's'} importada${ok === 1 ? '' : 's'}` + (ign.length ? ` · ${ign.length} linha(s) pulada(s)` : ''));
+});
 
 /* ---------- sorteio ---------- */
 const tch = 'BroadcastChannel' in window ? new BroadcastChannel('ck-telao') : null;

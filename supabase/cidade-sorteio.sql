@@ -1,8 +1,9 @@
 -- =====================================================================
--- Tô na Lista · cidade/estado no cadastro e número de chegada (dez/2026)
+-- Tô na Lista · cidade/estado, número de chegada e importar lista (dez/2026)
 -- - campos Cidade e Estado (UF) no cadastro, nos filtros e no resumo
 -- - cada check-in ganha um número por evento (1, 2, 3...) na ordem de chegada,
 --   usado no sorteio e impresso na etiqueta
+-- - importar a lista de participantes de uma planilha (origem 'lista')
 --
 -- Banco que já existe: cole este arquivo no SQL Editor e clique em Run
 -- (depois do sincronizacao.sql). Pode rodar de novo sem problema.
@@ -138,3 +139,57 @@ end $$;
 
 revoke execute on function public.ck_inserir(public.ck_eventos, jsonb, text, text) from public, anon, authenticated;
 revoke execute on function public.ck_enxuto(public.ck_participantes) from public, anon, authenticated;
+
+-- ---------- importar lista de participantes (Excel/CSV/colar) ----------
+-- chave para comparar nomes sem diferenciar maiúsculas, acentos e espaços
+create or replace function public.ck_chave_nome(t text) returns text language sql immutable
+as $$ select lower(translate(regexp_replace(trim(coalesce(t,'')), '\s+', ' ', 'g'),
+          'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN')) $$;
+
+-- importa até 1000 pessoas por chamada; só o nome é obrigatório
+-- CPF, e-mail, UF ou faixa inválidos não barram a pessoa: o campo fica vazio
+-- p_pular: pula quem já está no evento (mesmo CPF; sem CPF, mesmo nome)
+create or replace function public.ck_adm_importar(p_ev uuid, p_lista jsonb, p_pular boolean) returns jsonb
+language plpgsql security definer set search_path = public
+as $$
+declare
+  e ck_eventos; x jsonb; i int := 0; v_ok int := 0; v_ign jsonb := '[]'::jsonb; v_nomes jsonb;
+  v_nome text; v_chave text; v_cpf text; v_email text; v_uf text; v_idade text; v_l int;
+begin
+  perform ck_adm_check();
+  select * into e from ck_eventos where id = p_ev;
+  if not found then raise exception 'Evento não encontrado'; end if;
+  if jsonb_typeof(p_lista) is distinct from 'array' then raise exception 'Lista inválida'; end if;
+  if jsonb_array_length(p_lista) > 1000 then raise exception 'Envie no máximo 1000 pessoas por vez'; end if;
+  select coalesce(jsonb_object_agg(k, true), '{}'::jsonb) into v_nomes
+    from (select distinct ck_chave_nome(nome) k from ck_participantes where ev = e.id) s;
+  for x in select value from jsonb_array_elements(p_lista) loop
+    i := i + 1; v_l := coalesce(nullif(x->>'l','')::int, i);
+    v_nome := left(regexp_replace(trim(coalesce(x->>'nome','')), '\s+', ' ', 'g'), 120);
+    if v_nome = '' then v_ign := v_ign || jsonb_build_object('l', v_l, 'm', 'sem nome'); continue; end if;
+    v_chave := ck_chave_nome(v_nome);
+    v_cpf := regexp_replace(coalesce(x->>'cpf',''), '\D', '', 'g'); if length(v_cpf) <> 11 then v_cpf := ''; end if;
+    v_email := left(trim(coalesce(x->>'email','')), 160); if v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' then v_email := ''; end if;
+    v_uf := upper(trim(coalesce(x->>'uf','')));
+    if v_uf not in ('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO') then v_uf := ''; end if;
+    v_idade := trim(coalesce(x->>'idade',''));
+    if v_idade not in ('18 a 24','25 a 34','35 a 44','45 a 54','55 a 64','65 ou mais') then v_idade := ''; end if;
+    if p_pular and ((v_cpf <> '' and exists(select 1 from ck_participantes where ev = e.id and cpf = v_cpf))
+                    or (v_cpf = '' and v_nomes ? v_chave)) then
+      v_ign := v_ign || jsonb_build_object('l', v_l, 'm', 'já estava na lista'); continue;
+    end if;
+    begin
+      insert into ck_participantes(ev, cod, nome, cpf, email, cargo, empresa, setor, cidade, uf, idade, origem, lgpd)
+      values (e.id, ck_codigo(), v_nome, v_cpf, v_email, left(trim(coalesce(x->>'cargo','')),80), left(trim(coalesce(x->>'empresa','')),120),
+              left(trim(coalesce(x->>'setor','')),80), left(trim(coalesce(x->>'cidade','')),80), v_uf, v_idade, 'lista',
+              jsonb_build_object('lista', ck_now_ms()));
+      v_ok := v_ok + 1; v_nomes := v_nomes || jsonb_build_object(v_chave, true);
+    exception when unique_violation then
+      v_ign := v_ign || jsonb_build_object('l', v_l, 'm', 'CPF repetido');
+    end;
+  end loop;
+  insert into ck_logs(ev, quem, acao) values (e.id, ck_quem(), 'Lista importada: ' || v_ok || ' pessoa(s)' ||
+    case when jsonb_array_length(v_ign) > 0 then ', ' || jsonb_array_length(v_ign) || ' linha(s) pulada(s)' else '' end);
+  return jsonb_build_object('ok', v_ok, 'ign', v_ign);
+end $$;
+revoke execute on function public.ck_chave_nome(text) from public, anon, authenticated;

@@ -13,6 +13,7 @@ CK.UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA',
 CK.FAIXAS = ['18 a 24','25 a 34','35 a 44','45 a 54','55 a 64','65 ou mais'];
 CK.ETQ = {'90x50':{w:90,h:50,l:'90 × 50 mm'},'100x60':{w:100,h:60,l:'100 × 60 mm'},'62x29':{w:62,h:29,l:'62 × 29 mm (Brother QL)'}};
 CK.MODO = {nome:'Nome/CPF',qr:'QR code',facial:'Rosto',balcao:'Balcão'};
+CK.ORIGEM = {pre:'Pré-cadastro', balcao:'Na hora', lista:'Lista importada'};
 CK.LIB_JSQR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 CK.LIB_FACE = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
 CK.MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
@@ -87,7 +88,7 @@ function seed(){
  *  - demo: localStorage do navegador (sem config.js)
  *  - supabase: banco na nuvem, tudo via funções RPC (config.js preenchido)
  * Público: eventoPublico, inscrever | Recepção (PIN): recEntrar, recParticipantes, recRostos, recCheckin, recInscrever, recRegistrar
- * Admin: admSessao, admLogin, admCriarConta, admSair, eventos, salvarEvento, participantes, remover, apagarBiometrias, anonimizar, registrar, logs
+ * Admin: admSessao, admLogin, admCriarConta, admSair, eventos, salvarEvento, participantes, importarLista, remover, apagarBiometrias, anonimizar, registrar, logs
  */
 const semPin = ev => { if(!ev) return null; const x={...ev}; delete x.pin; return x; };
 
@@ -112,6 +113,20 @@ const inserir = (d, e, dados, origem, quem) => {
   const p={id:CK.uid(), ev:e.id, cod:CK.codigo(), ...CK.vazio(), ...dados, nome, cpf, origem, em:Date.now(), lgpd:{priv:Date.now(), bio:face?Date.now():null}, face, ci:null};
   d.p.push(p); registrar(d, e.id, quem, (origem==='balcao'?'Cadastro na recepção: ':'Inscrição: ')+nome+(face?' (com rosto)':'')); return p;
 };
+// importar lista: mesmas regras do banco (ck_adm_importar)
+const chaveNome = s => CK.norm(s).trim().replace(/\s+/g, ' ');
+const importarDemo = (d, e, lista, pular, quem) => { let ok = 0; const ign = [], nomes = new Set(d.p.filter(x => x.ev === e.id).map(x => chaveNome(x.nome)));
+  lista.forEach((x, i) => { const l = x.l || i + 1, nome = String(x.nome || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    if(!nome){ ign.push({l, m:'sem nome'}); return; }
+    let cpf = CK.soDig(x.cpf); if(cpf.length !== 11) cpf = '';
+    if(pular && ((cpf && d.p.some(p => p.ev === e.id && p.cpf === cpf)) || (!cpf && nomes.has(chaveNome(nome))))){ ign.push({l, m:'já estava na lista'}); return; }
+    if(cpf && d.p.some(p => p.ev === e.id && p.cpf === cpf)){ ign.push({l, m:'CPF repetido'}); return; }
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(x.email || '').trim()) ? String(x.email).trim() : '';
+    d.p.push({id:CK.uid(), ev:e.id, cod:CK.codigo(), ...CK.vazio(), nome, cpf, email, cargo:String(x.cargo || '').trim(), empresa:String(x.empresa || '').trim(), setor:String(x.setor || '').trim(),
+      cidade:String(x.cidade || '').trim(), uf:CK.UFS.includes(String(x.uf || '').toUpperCase()) ? String(x.uf).toUpperCase() : '', idade:CK.FAIXAS.includes(x.idade) ? x.idade : '',
+      origem:'lista', em:Date.now(), lgpd:{lista:Date.now()}, face:null, ci:null});
+    nomes.add(chaveNome(nome)); ok++; });
+  registrar(d, e.id, quem, `Lista importada: ${ok} pessoa(s)` + (ign.length ? `, ${ign.length} linha(s) pulada(s)` : '')); return {ok, ign}; };
 const storeDemo = {
   modo: 'demo',
   async eventoPublico(slug){ return ajustar(semPin(db().ev.find(e=>e.slug===slug))); },
@@ -135,6 +150,7 @@ const storeDemo = {
     else { ev.ci_seq=d.ev[i].ci_seq||0; d.ev[i]=ev; registrar(d,ev.id,quem,'Evento alterado'); }
     raw.gravar(d); return ajustar(ev); },
   async participantes(evId){ return db().p.filter(x=>x.ev===evId); },
+  async importarLista(evId, lista, pular, quem){ const d=db(); const e=d.ev.find(x=>x.id===evId); if(!e) throw new Error('Evento não encontrado'); const r=importarDemo(d, e, lista, pular, quem); raw.gravar(d); return r; },
   async remover(id, quem){ const d=db(); const p=d.p.find(x=>x.id===id); if(!p) return; d.p=d.p.filter(x=>x!==p); registrar(d,p.ev,quem,'Participante excluído: '+p.nome); raw.gravar(d); },
   async apagarBiometrias(evId, quem){ const d=db(); let n=0; d.p.forEach(x=>{ if(x.ev===evId && x.face){ x.face=null; n++; } }); registrar(d,evId,quem,`Biometrias apagadas (${n})`); raw.gravar(d); return n; },
   async anonimizar(evId, quem){ const d=db(); let i=0; d.p.forEach(x=>{ if(x.ev===evId){ x.nome='Participante '+(++i); x.cpf=''; x.email=''; x.face=null; } }); registrar(d,evId,quem,'Participantes anonimizados'); raw.gravar(d); },
@@ -202,6 +218,7 @@ function storeSupabase(cfg){
     salvarEvento: ev => { const x={...ev}; if(!/^[0-9a-f-]{36}$/.test(x.id||'')) delete x.id; return rpc('ck_adm_salvar_evento', {p_ev:x}).then(ajustar); },
     participantes: evId => sincronizar('adm:' + evId, v => rpc('ck_adm_sync', {p_ev:evId, p_desde:v}),
                                        () => rpc('ck_adm_participantes', {p_ev:evId})),
+    importarLista: (evId, lista, pular) => rpc('ck_adm_importar', {p_ev:evId, p_lista:lista, p_pular:pular}),
     remover: id => rpc('ck_adm_remover', {p_id:id}),
     apagarBiometrias: evId => rpc('ck_adm_apagar_bio', {p_ev:evId}),
     anonimizar: evId => rpc('ck_adm_anonimizar', {p_ev:evId}),
@@ -278,6 +295,66 @@ CK.lerCampos = (ev, pref, root) => { const d={}, erros=[];
     if(e){ erros.push(e); el && el.closest('.fld').classList.add('bad'); } }
   if(d.cpf) d.cpf=CK.soDig(d.cpf); return {d, erros}; };
 CK.mascaraCPF = root => root.addEventListener('input', e => { if(e.target.id && e.target.id.endsWith('cpf')) e.target.value=CK.fmtCPF(e.target.value); });
+
+/* ---------- ler planilha para importar (sem biblioteca: o .xlsx é um zip de XML) ---------- */
+CK.UF_NOMES = {acre:'AC', alagoas:'AL', amapa:'AP', amazonas:'AM', bahia:'BA', ceara:'CE', 'distrito federal':'DF', 'espirito santo':'ES', goias:'GO', maranhao:'MA',
+  'mato grosso':'MT', 'mato grosso do sul':'MS', 'minas gerais':'MG', para:'PA', paraiba:'PB', parana:'PR', pernambuco:'PE', piaui:'PI', 'rio de janeiro':'RJ',
+  'rio grande do norte':'RN', 'rio grande do sul':'RS', rondonia:'RO', roraima:'RR', 'santa catarina':'SC', 'sao paulo':'SP', sergipe:'SE', tocantins:'TO'};
+CK.ufDe = s => { const t = String(s ?? '').trim(); return CK.UFS.includes(t.toUpperCase()) ? t.toUpperCase() : CK.UF_NOMES[CK.norm(t)] || ''; };
+CK.lerPlanilha = async file => {
+  if(/\.xls$/i.test(file.name || '')) throw new Error('O formato antigo .xls não é lido. No Excel, use Salvar como › Pasta de Trabalho do Excel (.xlsx) ou CSV.');
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if(buf[0] === 0x50 && buf[1] === 0x4b) return lerXlsx(buf);
+  let txt; try { txt = new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch(e){ txt = new TextDecoder('windows-1252').decode(buf); } // CSV do Excel em português
+  return CK.linhasDeTexto(txt);
+};
+// texto colado ou CSV: separa por tabulação (colado do Excel), ponto e vírgula ou vírgula; um nome por linha também vale
+CK.linhasDeTexto = txt => {
+  txt = String(txt || '').replace(/^﻿/, '');
+  const amostra = txt.split(/\r?\n/).slice(0, 30).join('\n'), conta = s => amostra.split(s).length - 1;
+  const sep = ['\t', ';', ','].reduce((a, b) => conta(b) > conta(a) ? b : a);
+  if(!conta(sep)) return txt.split(/\r?\n/).map(l => [l]);
+  const linhas = []; let lin = [], cel = '', aspas = false;
+  for(let i = 0; i < txt.length; i++){ const ch = txt[i];
+    if(aspas){ if(ch === '"'){ if(txt[i + 1] === '"'){ cel += '"'; i++; } else aspas = false; } else cel += ch; continue; }
+    if(ch === '"' && cel === ''){ aspas = true; continue; }
+    if(ch === sep){ lin.push(cel); cel = ''; continue; }
+    if(ch === '\n' || ch === '\r'){ if(ch === '\r' && txt[i + 1] === '\n') i++; lin.push(cel); linhas.push(lin); lin = []; cel = ''; continue; }
+    cel += ch; }
+  if(cel !== '' || lin.length){ lin.push(cel); linhas.push(lin); }
+  return linhas;
+};
+async function lerXlsx(buf){
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), td = new TextDecoder();
+  let fim = -1; for(let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if(dv.getUint32(i, true) === 0x06054b50){ fim = i; break; }
+  if(fim < 0) throw new Error('Esse arquivo não parece uma planilha .xlsx');
+  const arqs = {}; let p = dv.getUint32(fim + 16, true);
+  for(let k = dv.getUint16(fim + 10, true); k > 0 && dv.getUint32(p, true) === 0x02014b50; k--){
+    const nl = dv.getUint16(p + 28, true);
+    arqs[td.decode(buf.subarray(p + 46, p + 46 + nl))] = {met:dv.getUint16(p + 10, true), tam:dv.getUint32(p + 20, true), off:dv.getUint32(p + 42, true)};
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true); }
+  const abrir = async nome => { const a = arqs[nome]; if(!a) return null;
+    const ini = a.off + 30 + dv.getUint16(a.off + 26, true) + dv.getUint16(a.off + 28, true), dados = buf.subarray(ini, ini + a.tam);
+    if(a.met === 0) return td.decode(dados);
+    if(a.met !== 8 || typeof DecompressionStream === 'undefined') throw new Error('Este navegador não abre a planilha. Salve como CSV ou atualize o Chrome.');
+    return new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml'), tags = (n, t) => [...n.getElementsByTagNameNS('*', t)];
+  let alvo = 'xl/worksheets/sheet1.xml'; // primeira aba da planilha
+  const wb = await abrir('xl/workbook.xml'), rels = await abrir('xl/_rels/workbook.xml.rels');
+  if(wb && rels){ const s = tags(xml(wb), 'sheet')[0], rid = s && (s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    const r = rid && tags(xml(rels), 'Relationship').find(x => x.getAttribute('Id') === rid);
+    if(r){ const t = r.getAttribute('Target').replace(/^\//, ''); alvo = t.startsWith('xl/') ? t : 'xl/' + t; } }
+  const ss = await abrir('xl/sharedStrings.xml'), textos = ss ? tags(xml(ss), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+  const sh = await abrir(alvo); if(!sh) throw new Error('Não achei a primeira aba da planilha');
+  const col = r => { let n = 0; for(const ch of r.replace(/\d+$/, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const linhas = [];
+  for(const row of tags(xml(sh), 'row')){ const lin = [];
+    for(const c of tags(row, 'c')){ const t = c.getAttribute('t'), v = tags(c, 'v')[0], r = c.getAttribute('r');
+      const val = t === 's' ? textos[+(v && v.textContent)] : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('') : v ? v.textContent : '';
+      lin[r ? col(r) : lin.length] = val ?? ''; }
+    const n = +row.getAttribute('r'); linhas[n ? n - 1 : linhas.length] = Array.from(lin, x => x ?? ''); }
+  return Array.from(linhas, l => l || []);
+}
 
 /* ---------- topo padrão ---------- */
 CK.aviso = '<div class="demo">Versão de teste com dados fictícios, salvos só neste navegador.</div>';
