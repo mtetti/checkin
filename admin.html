@@ -422,8 +422,11 @@ function cidades(lista){
   const g = new Map();
   lista.forEach(x => { const k = chaveCid(x); if(!k) return; const c = g.get(k) || {k, n:0, nomes:{}, ufs:{}}; c.n++;
     c.nomes[x.cidade.trim()] = (c.nomes[x.cidade.trim()] || 0) + 1; if(x.uf) c.ufs[x.uf] = (c.ufs[x.uf] || 0) + 1; g.set(k, c); });
-  const top = o => Object.entries(o).sort((a,b) => b[1]-a[1])[0];
-  return [...g.values()].map(c => { const uf = top(c.ufs); return {k:c.k, n:c.n, l:top(c.nomes)[0] + (uf && Object.keys(c.ufs).length === 1 ? ' - ' + uf[0] : '')}; })
+  // grafia mais usada; no empate, a que começa com maiúscula; tudo minúsculo ou maiúsculo vira "Nome Próprio"
+  const top = o => Object.entries(o).sort((a,b) => b[1]-a[1] || /^\p{Lu}/u.test(b[0]) - /^\p{Lu}/u.test(a[0]) || b[0].localeCompare(a[0]))[0];
+  const bonita = s => s !== s.toLowerCase() && s !== s.toUpperCase() ? s
+    : s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, l) => a + l.toUpperCase()).replace(/ (D[aeo]s?|E) /g, m => m.toLowerCase());
+  return [...g.values()].map(c => { const uf = top(c.ufs); return {k:c.k, n:c.n, l:bonita(top(c.nomes)[0]) + (uf && Object.keys(c.ufs).length === 1 ? ' - ' + uf[0] : '')}; })
     .sort((a,b) => b.n - a.n || a.l.localeCompare(b.l));
 }
 
