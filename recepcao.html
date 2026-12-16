@@ -11,6 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
+.btn.danger.armado{background:var(--red);border-color:var(--red);color:#fff}
+@media (max-width:600px){#res li,#ultimos li{flex-wrap:wrap}#res .who,#ultimos .who{flex:1 1 100%}}
 .rc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .rc-head p{margin:4px 0 0;color:var(--muted)}
 .stats{display:flex;gap:12px}
@@ -96,7 +98,7 @@
   <h2 id="ok-nome"></h2>
   <p class="mut" id="ok-info" style="margin:0"></p>
   <span class="tag ok" id="ok-tag"></span>
-  <div class="dlg-actions" style="width:100%"><button class="btn ghost" id="ok-print" type="button">Imprimir etiqueta</button><button class="btn hot" id="ok-next" type="button">Próximo</button></div>
+  <div class="dlg-actions" style="width:100%"><button class="btn danger" id="ok-undo" type="button">Desfazer check-in</button><button class="btn ghost" id="ok-print" type="button">Imprimir etiqueta</button><button class="btn hot" id="ok-next" type="button">Próximo</button></div>
 </div></dialog>
 
 <dialog id="dlg-face"><div class="dlg">
@@ -124,6 +126,7 @@ const {$, $$, esc, MODO} = CK;
 const SLUG = CK.param('e') || '';
 const SESS = 'ck_rec_' + SLUG;
 let ev = null, ps = [], modo = 'nome', rec = '', pin = '', ultimo = null, evTs = 0, sincronizando = false;
+let armado = {id: null, ate: 0}; // desfazer pede 2 toques: o 1º arma o botão por 4 s
 const AUTO_KEY = 'ck_auto_print';
 const falha = x => CK.toast(x.message || 'Erro');
 
@@ -175,7 +178,7 @@ function desenhar(){
   const ms = ['nome','qr','facial'].filter(m => ev.modos[m]); if(!ms.includes(modo)) modo = ms[0] || 'nome';
   $('#modos').innerHTML = ms.map(m => `<button type="button" role="tab" data-m="${m}" class="${m===modo?'on':''}" aria-selected="${m===modo}">${MODO[m]}</button>`).join('');
   $('#pn-nome').hidden = modo !== 'nome'; $('#pn-qr').hidden = modo !== 'qr'; $('#pn-facial').hidden = modo !== 'facial';
-  $('#ultimos').innerHTML = pres.sort((a,b) => b.ci.ts - a.ci.ts).slice(0,8).map(x => `<li><div class="who"><b>${esc(x.nome)}</b><span>${esc(x.empresa||'')}</span></div><span class="tag ok">${CK.hora(x.ci.ts)} · ${MODO[x.ci.modo]}</span></li>`).join('') || '<li class="hint">Nenhum check-in ainda</li>';
+  $('#ultimos').innerHTML = pres.sort((a,b) => b.ci.ts - a.ci.ts).slice(0,8).map(x => `<li><div class="who"><b>${esc(x.nome)}</b><span>${esc(x.empresa||'')}</span></div><span class="tag ok">${CK.hora(x.ci.ts)} · ${MODO[x.ci.modo]}</span>${botaoDesfazer(x)}</li>`).join('') || '<li class="hint">Nenhum check-in ainda</li>';
   renderBusca();
 }
 $('#modos').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; pararCameras(); modo = b.dataset.m; desenhar(); if(modo === 'nome') $('#busca').focus(); });
@@ -195,10 +198,29 @@ function mostrarOk(p, ja){
   const n = p.ci.n ? ` · nº ${p.ci.n}` : ''; // número de chegada (sorteio)
   t.textContent = ja ? `Já tinha feito check-in às ${CK.hora(p.ci.ts)}${n}` : `Tá na lista! Check-in às ${CK.hora(p.ci.ts)} · ${MODO[p.ci.modo]}${n}`;
   $('#ok-print').textContent = ja ? 'Reimprimir etiqueta' : 'Imprimir etiqueta';
+  armado = {id: null, ate: 0}; pintarOkUndo();
   if(!$('#dlg-ok').open) $('#dlg-ok').showModal(); $('#ok-next').focus();
 }
 $('#ok-print').addEventListener('click', () => { if(ultimo){ CK.imprimirEtiqueta(ultimo, ev); CK.store.recRegistrar(SLUG, pin, rec, 'Etiqueta impressa: ' + ultimo.nome).catch(()=>{}); } });
 $('#ok-next').addEventListener('click', () => $('#dlg-ok').close());
+
+/* ---------- desfazer check-in (se a recepção marcou a pessoa errada) ---------- */
+const estaArmado = id => armado.id === id && Date.now() < armado.ate;
+const botaoDesfazer = x => `<button class="btn danger sm${estaArmado(x.id) ? ' armado' : ''}" data-un="${esc(x.id)}" type="button">${estaArmado(x.id) ? 'Confirmar' : 'Desfazer'}</button>`;
+function pintarOkUndo(){ const b = $('#ok-undo'), on = !!ultimo && estaArmado(ultimo.id);
+  b.classList.toggle('armado', on); b.textContent = on ? 'Confirmar desfazer' : 'Desfazer check-in'; }
+async function cliqueDesfazer(id){
+  if(!estaArmado(id)){ armado = {id, ate: Date.now() + 4000}; desenhar(); pintarOkUndo();
+    setTimeout(() => { if(armado.id === id && Date.now() >= armado.ate){ armado = {id: null, ate: 0}; desenhar(); pintarOkUndo(); } }, 4100); return; }
+  armado = {id: null, ate: 0};
+  const p = ps.find(x => x.id === id); if(!p) return;
+  let r; try { r = await CK.store.recDesfazer(SLUG, pin, id, rec); } catch(x){ falha(x); desenhar(); pintarOkUndo(); return; }
+  const i = ps.findIndex(x => x.id === r.id); if(i >= 0) ps[i] = {...ps[i], ...r, ci: null};
+  if($('#dlg-ok').open) $('#dlg-ok').close();
+  desenhar(); CK.toast('Check-in desfeito: ' + p.nome);
+}
+$('#ultimos').addEventListener('click', e => { const b = e.target.closest('button[data-un]'); if(b) cliqueDesfazer(b.dataset.un); });
+$('#ok-undo').addEventListener('click', () => { if(ultimo) cliqueDesfazer(ultimo.id); });
 $('#dlg-ok').addEventListener('close', () => { retomar(); if(modo === 'nome'){ $('#busca').value = ''; renderBusca(); $('#busca').focus(); } });
 
 /* ---------- busca por nome / CPF ---------- */
@@ -213,11 +235,11 @@ function renderBusca(){
   if(r === null){ ul.innerHTML = '<li class="hint">Digite pelo menos 2 letras do nome ou 3 números do CPF.</li>'; return; }
   if(!r.length){ ul.innerHTML = '<li class="hint">Ninguém encontrado. Use o cadastro rápido.</li>'; return; }
   ul.innerHTML = r.map(x => `<li><div class="who"><b>${esc(x.nome)}</b><span>${esc([x.empresa, x.cargo].filter(Boolean).join(' · '))}${x.cpf ? ' · CPF ***.' + esc(CK.fmtCPF(x.cpf).slice(4,11)) + '-**' : ''}</span></div>`+
-    (x.ci ? `<span class="tag ok">${CK.hora(x.ci.ts)}</span><button class="btn ghost sm" data-re="${esc(x.id)}" type="button">Etiqueta</button>` : `<button class="btn hot sm" data-ci="${esc(x.id)}" type="button">Check-in</button>`) + '</li>').join('');
+    (x.ci ? `<span class="tag ok">${CK.hora(x.ci.ts)}</span>${botaoDesfazer(x)}<button class="btn ghost sm" data-re="${esc(x.id)}" type="button">Etiqueta</button>` : `<button class="btn hot sm" data-ci="${esc(x.id)}" type="button">Check-in</button>`) + '</li>').join('');
 }
 $('#busca').addEventListener('input', renderBusca);
 $('#busca').addEventListener('keydown', e => { if(e.key !== 'Enter') return; const r = buscar(e.target.value); if(r && r.length === 1) fazerCheckin(r[0], 'nome'); });
-$('#res').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const p = ps.find(x => x.id === (b.dataset.ci || b.dataset.re)); if(!p) return;
+$('#res').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.un){ cliqueDesfazer(b.dataset.un); return; } const p = ps.find(x => x.id === (b.dataset.ci || b.dataset.re)); if(!p) return;
   if(b.dataset.ci) fazerCheckin(p, 'nome'); else CK.imprimirEtiqueta(p, ev); });
 
 /* ---------- câmera frontal ou traseira (lembra a escolha neste aparelho) ---------- */

@@ -2,7 +2,7 @@
 -- Check-in de eventos (BFLAB + Mtetti) · banco no Supabase
 -- Cole tudo no SQL Editor do projeto e clique em Run.
 -- Pode rodar de novo sem perder dados (IF NOT EXISTS / CREATE OR REPLACE).
--- Banco criado antes de dez/2026: rode também o sincronizacao.sql e depois o cidade-sorteio.sql.
+-- Banco criado antes de dez/2026: rode também o sincronizacao.sql, o cidade-sorteio.sql e o desfazer.sql (nessa ordem).
 --
 -- Segurança: as tabelas ficam fechadas (RLS ligado e sem políticas).
 -- Tudo passa por funções que conferem quem está chamando:
@@ -317,6 +317,25 @@ begin
   select * into r from ck_participantes where id = p_id and ev = e.id;
   if not found then raise exception 'Participante não encontrado'; end if;
   return jsonb_build_object('p', ck_enxuto(r), 'ja', true);
+end $$;
+
+-- desfazer check-in (recepção errou de pessoa)
+create or replace function public.ck_rec_desfazer(p_slug text, p_pin text, p_id uuid, p_por text) returns jsonb
+language plpgsql security definer set search_path = public
+as $$
+declare e ck_eventos; r ck_participantes; v_antes jsonb; v_por text := left(coalesce(nullif(trim(p_por),''),'Recepção'),60);
+begin
+  e := ck_rec_evento(p_slug, p_pin);
+  select ci into v_antes from ck_participantes where id = p_id and ev = e.id for update;
+  if not found then raise exception 'Participante não encontrado'; end if;
+  if v_antes is null then
+    select * into r from ck_participantes where id = p_id;
+    return ck_enxuto(r);
+  end if;
+  update ck_participantes set ci = null where id = p_id and ev = e.id returning * into r;
+  insert into ck_logs(ev, quem, acao)
+  values (e.id, v_por, 'Check-in desfeito: ' || r.nome || coalesce(' · nº ' || (v_antes->>'n'), ''));
+  return ck_enxuto(r);
 end $$;
 
 create or replace function public.ck_rec_inscrever(p_slug text, p_pin text, p_dados jsonb, p_por text) returns jsonb

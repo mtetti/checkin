@@ -44,6 +44,7 @@ config.js         conexão com o Supabase
 supabase/schema.sql  banco: tabelas, regras de acesso e funções
 supabase/sincronizacao.sql  atualização de dez/2026 para bancos já criados
 supabase/cidade-sorteio.sql  cidade/UF e número de chegada (rodar depois do sincronizacao.sql)
+supabase/desfazer.sql  desfazer check-in na recepção (rodar depois do cidade-sorteio.sql)
 assets/style.css  estilos compartilhados
 ```
 
@@ -52,6 +53,7 @@ assets/style.css  estilos compartilhados
 - `supabase/schema.sql`: tabelas, regras de acesso, funções e dados de exemplo. Cole no SQL Editor e rode (pode rodar de novo sem perder dados).
 - `supabase/sincronizacao.sql`: para bancos criados antes de dez/2026. Acrescenta a sincronização por mudanças (só acrescenta; as páginas antigas continuam funcionando).
 - `supabase/cidade-sorteio.sql`: depois do anterior. Campos Cidade e Estado (UF) e o número de chegada: cada check-in recebe 1, 2, 3… por evento (contador `ci_seq` travado na transação, sem repetir nem pular com várias mesas), guardado em `ci.n`, impresso na etiqueta (opção `num_etq`) e usado no sorteio. Numera também os check-ins que já existiam. Traz ainda `ck_adm_importar`: importa até 1000 pessoas por chamada de uma planilha (origem `lista`; só o nome é obrigatório; pula quem já está no evento).
+- `supabase/desfazer.sql`: função `ck_rec_desfazer`, usada pelo botão **Desfazer** da recepção (se marcou a pessoa errada). Pede o PIN, volta a pessoa para "aguardando" e registra no histórico. O número de chegada não é reaproveitado.
 - `config.js`: URL do projeto e chave **publishable** (pública por natureza). A chave secreta **nunca** vai para este repositório.
 - As tabelas ficam fechadas (RLS ligado, sem políticas). Tudo passa por funções:
   - **Público:** `ck_evento_publico` (sem PIN) e `ck_inscrever`

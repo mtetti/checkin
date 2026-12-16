@@ -87,7 +87,7 @@ function seed(){
  * Duas implementações com as mesmas funções:
  *  - demo: localStorage do navegador (sem config.js)
  *  - supabase: banco na nuvem, tudo via funções RPC (config.js preenchido)
- * Público: eventoPublico, inscrever | Recepção (PIN): recEntrar, recParticipantes, recRostos, recCheckin, recInscrever, recRegistrar
+ * Público: eventoPublico, inscrever | Recepção (PIN): recEntrar, recParticipantes, recRostos, recCheckin, recDesfazer, recInscrever, recRegistrar
  * Admin: admSessao, admLogin, admCriarConta, admSair, eventos, salvarEvento, participantes, importarLista, remover, apagarBiometrias, anonimizar, registrar, logs
  */
 const semPin = ev => { if(!ev) return null; const x={...ev}; delete x.pin; return x; };
@@ -137,6 +137,8 @@ const storeDemo = {
   async recCheckin(slug, pin, id, modo, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=d.p.find(x=>x.id===id && x.ev===e.id); if(!p) throw new Error('Participante não encontrado');
     if(p.ci) return {p, ja:true};
     e.ci_seq=(e.ci_seq||0)+1; p.ci={ts:Date.now(), modo, por:por||'Recepção', n:e.ci_seq}; registrar(d, e.id, por, `Check-in de ${p.nome} (${CK.MODO[modo]}) · nº ${e.ci_seq}`); raw.gravar(d); return {p, ja:false}; },
+  async recDesfazer(slug, pin, id, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=d.p.find(x=>x.id===id && x.ev===e.id); if(!p) throw new Error('Participante não encontrado');
+    if(p.ci){ registrar(d, e.id, por, `Check-in desfeito: ${p.nome}` + (p.ci.n ? ` · nº ${p.ci.n}` : '')); p.ci=null; raw.gravar(d); } return p; },
   async recInscrever(slug, pin, dados, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=inserir(d, e, dados, 'balcao', por||'Recepção'); raw.gravar(d); return p; },
   async recRostos(){}, // na demo os rostos já vêm junto
   async recRegistrar(slug, pin, quem, acao){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem, acao); raw.gravar(d); },
@@ -205,6 +207,7 @@ function storeSupabase(cfg){
       }
     },
     recCheckin: (slug, pin, id, modo, por) => rpc('ck_rec_checkin', {p_slug:slug, p_pin:pin, p_id:id, p_modo:modo, p_por:por}),
+    recDesfazer: (slug, pin, id, por) => rpc('ck_rec_desfazer', {p_slug:slug, p_pin:pin, p_id:id, p_por:por}),
     recInscrever: (slug, pin, dados, por) => rpc('ck_rec_inscrever', {p_slug:slug, p_pin:pin, p_dados:dados, p_por:por}),
     recRegistrar: (slug, pin, quem, acao) => rpc('ck_rec_registrar', {p_slug:slug, p_pin:pin, p_quem:quem, p_acao:acao}),
     async admSessao(){ const {data} = await sb.auth.getSession(); return data && data.session ? eu() : null; },
