@@ -4,7 +4,7 @@
 
 Sistema web de check-in e credenciamento para eventos: cadastro público, recepção com 3 modos de check-in (nome/CPF, QR code e reconhecimento facial), impressão de etiqueta e relatórios.
 
-**No ar:** https://tonalista.github.io/checkin/ (o endereço definitivo será `tonalista.events`).
+**No ar:** https://tonalista.events/ (o antigo https://tonalista.github.io/checkin/ redireciona para cá; `tonalista.net.br` também aponta para o mesmo site).
 
 > **Versão de teste** com dados fictícios. Com o `config.js` preenchido os dados ficam no **Supabase** (projeto `checkin`, organização Mtetti) e são compartilhados entre aparelhos. Com o `config.js` vazio, tudo roda só no navegador.
 
