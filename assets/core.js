@@ -8,7 +8,8 @@ const CK = window.CK = {};
 /* ---------- constantes ---------- */
 CK.KEY = 'bflab_checkin_v1';
 CK.SENHA_ADMIN_DEMO = 'bflab2026';
-CK.CAMPOS = [{k:'nome',l:'Nome completo'},{k:'cpf',l:'CPF'},{k:'email',l:'E-mail'},{k:'cargo',l:'Cargo'},{k:'empresa',l:'Empresa'},{k:'setor',l:'Setor'},{k:'idade',l:'Faixa etária'}];
+CK.CAMPOS = [{k:'nome',l:'Nome completo'},{k:'cpf',l:'CPF'},{k:'email',l:'E-mail'},{k:'cargo',l:'Cargo'},{k:'empresa',l:'Empresa'},{k:'setor',l:'Setor'},{k:'cidade',l:'Cidade'},{k:'uf',l:'Estado (UF)'},{k:'idade',l:'Faixa etária'}];
+CK.UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 CK.FAIXAS = ['18 a 24','25 a 34','35 a 44','45 a 54','55 a 64','65 ou mais'];
 CK.ETQ = {'90x50':{w:90,h:50,l:'90 × 50 mm'},'100x60':{w:100,h:60,l:'100 × 60 mm'},'62x29':{w:62,h:29,l:'62 × 29 mm (Brother QL)'}};
 CK.MODO = {nome:'Nome/CPF',qr:'QR code',facial:'Rosto',balcao:'Balcão'};
@@ -52,9 +53,14 @@ CK.baixar = (nome, txt, tipo) => { const b=new Blob([txt],{type:tipo}), a=docume
 CK.novoEvento = nome => {
   const c={}; CK.CAMPOS.forEach(f => c[f.k] = {ex:true, ob:['nome','email','cpf'].includes(f.k), et:['nome','empresa','cargo'].includes(f.k)});
   return {id:CK.uid(), slug:CK.slug(nome)+'-'+Math.random().toString(36).slice(2,6), nome, data:CK.hoje(), local:'', campos:c,
-          modos:{nome:true,qr:true,facial:true}, etq:'90x50', ret:30, pin:CK.pin(), criado:Date.now()};
+          modos:{nome:true,qr:true,facial:true}, etq:'90x50', ret:30, pin:CK.pin(), num_etq:true, ci_seq:0, criado:Date.now()};
 };
-CK.vazio = () => ({nome:'',cpf:'',email:'',cargo:'',empresa:'',setor:'',idade:''});
+CK.vazio = () => ({nome:'',cpf:'',email:'',cargo:'',empresa:'',setor:'',cidade:'',uf:'',idade:''});
+// eventos criados antes de um campo existir: o campo novo vem desligado
+CK.ajustarEvento = e => { if(!e || typeof e !== 'object') return e; e.campos = e.campos || {};
+  CK.CAMPOS.forEach(f => { if(!e.campos[f.k]) e.campos[f.k] = {ex:false, ob:false, et:false}; });
+  if(e.num_etq === undefined) e.num_etq = true; return e; };
+const ajustar = x => Array.isArray(x) ? x.map(CK.ajustarEvento) : CK.ajustarEvento(x);
 
 function seed(){
   const ev = CK.novoEvento('Encontro Regional de Fornecedores');
@@ -65,11 +71,14 @@ function seed(){
   const emps=['Metalúrgica Alvorada','Logística Horizonte','Tecnova Sistemas','Agro Campos Verdes','Grupo Ventura','Construtora Pilar'];
   const sets=['Comercial','Financeiro','Operações','RH','TI','Marketing','Diretoria'];
   const cars=['Analista','Assistente','Coordenador(a)','Supervisor(a)','Gerente','Especialista','Diretor(a)'];
-  const p = nomes.map((n,i) => { const sn=pick(sobren);
-    const x={id:CK.uid(), ev:ev.id, cod:CK.codigo(), nome:n+' '+sn, cpf:CK.cpfFake(), email:CK.norm(n+'.'+sn)+'@exemplo.com', cargo:pick(cars), empresa:pick(emps), setor:pick(sets),
+  const cids=[['Campinas','SP'],['Campinas','SP'],['Campinas','SP'],['Valinhos','SP'],['Vinhedo','SP'],['Jundiaí','SP'],['Sumaré','SP'],['Indaiatuba','SP'],['São Paulo','SP'],['São Paulo','SP'],['Belo Horizonte','MG'],['Curitiba','PR']];
+  const p = nomes.map((n,i) => { const sn=pick(sobren), [cid,uf]=pick(cids);
+    const x={id:CK.uid(), ev:ev.id, cod:CK.codigo(), nome:n+' '+sn, cpf:CK.cpfFake(), email:CK.norm(n+'.'+sn)+'@exemplo.com', cargo:pick(cars), empresa:pick(emps), setor:pick(sets), cidade:cid, uf,
       idade:CK.FAIXAS[Math.min(5,Math.floor(Math.random()*5.4))], origem:i>26?'balcao':'pre', em:Date.now()-86400000*(3+i%5), lgpd:{priv:Date.now()-86400000*3,bio:null}, face:null, ci:null};
     if (i<18 || x.origem==='balcao') x.ci = {ts:Date.now()-Math.floor(5+Math.random()*150)*60000, modo:x.origem==='balcao'?'balcao':(Math.random()<.6?'qr':'nome'), por:pick(['Recepção 1','Recepção 2'])};
     return x; });
+  // número de chegada na ordem dos check-ins
+  p.filter(x=>x.ci).sort((a,b)=>a.ci.ts-b.ci.ts).forEach((x,i)=>x.ci.n=i+1); ev.ci_seq=p.filter(x=>x.ci).length;
   return {v:1, ev:[ev], p, log:[{ts:Date.now(), ev:ev.id, quem:'Sistema', acao:'Dados de exemplo criados'}]};
 }
 
@@ -87,7 +96,12 @@ const raw = {
   ler(){ try { const s=localStorage.getItem(CK.KEY); if(s){ const d=JSON.parse(s); if(d && Array.isArray(d.ev) && Array.isArray(d.p)) return d; } } catch(e){} return null; },
   gravar(d){ try { localStorage.setItem(CK.KEY, JSON.stringify(d)); } catch(e){ CK.toast('Não foi possível salvar neste navegador'); throw e; } }
 };
-const db = () => { let d=raw.ler(); if(!d){ d=seed(); raw.gravar(d); } d.log=d.log||[]; return d; };
+const db = () => { let d=raw.ler(); if(!d){ d=seed(); raw.gravar(d); } d.log=d.log||[];
+  // dados salvos antes do número de chegada: numera os check-ins que faltam, na ordem
+  d.ev.forEach(e => { const sem = d.p.filter(x => x.ev===e.id && x.ci && !x.ci.n); if(!sem.length) return;
+    let n = Math.max(e.ci_seq||0, ...d.p.filter(x => x.ev===e.id && x.ci && x.ci.n).map(x => x.ci.n));
+    sem.sort((a,b) => a.ci.ts-b.ci.ts).forEach(x => x.ci.n = ++n); e.ci_seq = n; raw.gravar(d); });
+  return d; };
 const registrar = (d, evId, quem, acao) => { d.log.unshift({ts:Date.now(), ev:evId, quem:quem||'Sistema', acao}); if(d.log.length>1000) d.log.length=1000; };
 const evPorPin = (d, slug, pin) => { const e=d.ev.find(x=>x.slug===slug); if(!e) throw new Error('Evento não encontrado'); if(String(e.pin)!==String(pin||'').trim()) throw new Error('PIN incorreto'); return e; };
 const inserir = (d, e, dados, origem, quem) => {
@@ -100,14 +114,14 @@ const inserir = (d, e, dados, origem, quem) => {
 };
 const storeDemo = {
   modo: 'demo',
-  async eventoPublico(slug){ return semPin(db().ev.find(e=>e.slug===slug)); },
+  async eventoPublico(slug){ return ajustar(semPin(db().ev.find(e=>e.slug===slug))); },
   async inscrever(slug, dados){ const d=db(); const e=d.ev.find(x=>x.slug===slug); if(!e) throw new Error('Evento não encontrado');
     const p=inserir(d, e, dados, 'pre', 'Participante'); raw.gravar(d); return {id:p.id, cod:p.cod, nome:p.nome, face:!!p.face}; },
-  async recEntrar(slug, pin, quem){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem||'Recepção', 'Entrou na recepção'); raw.gravar(d); return semPin(e); },
+  async recEntrar(slug, pin, quem){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem||'Recepção', 'Entrou na recepção'); raw.gravar(d); return ajustar(semPin(e)); },
   async recParticipantes(slug, pin){ const d=db(); const e=evPorPin(d, slug, pin); return d.p.filter(x=>x.ev===e.id); },
   async recCheckin(slug, pin, id, modo, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=d.p.find(x=>x.id===id && x.ev===e.id); if(!p) throw new Error('Participante não encontrado');
     if(p.ci) return {p, ja:true};
-    p.ci={ts:Date.now(), modo, por:por||'Recepção'}; registrar(d, e.id, por, `Check-in de ${p.nome} (${CK.MODO[modo]})`); raw.gravar(d); return {p, ja:false}; },
+    e.ci_seq=(e.ci_seq||0)+1; p.ci={ts:Date.now(), modo, por:por||'Recepção', n:e.ci_seq}; registrar(d, e.id, por, `Check-in de ${p.nome} (${CK.MODO[modo]}) · nº ${e.ci_seq}`); raw.gravar(d); return {p, ja:false}; },
   async recInscrever(slug, pin, dados, por){ const d=db(); const e=evPorPin(d, slug, pin); const p=inserir(d, e, dados, 'balcao', por||'Recepção'); raw.gravar(d); return p; },
   async recRostos(){}, // na demo os rostos já vêm junto
   async recRegistrar(slug, pin, quem, acao){ const d=db(); const e=evPorPin(d, slug, pin); registrar(d, e.id, quem, acao); raw.gravar(d); },
@@ -115,11 +129,11 @@ const storeDemo = {
   async admLogin(email, senha){ if(senha!==CK.SENHA_ADMIN_DEMO) throw new Error('Senha incorreta'); sessionStorage.setItem('ck_admin','1'); return {admin:true, email:'Admin'}; },
   async admCriarConta(){ throw new Error('Na versão sem servidor use a senha de teste'); },
   async admSair(){ sessionStorage.removeItem('ck_admin'); },
-  async eventos(){ return db().ev.slice().sort((a,b)=>(b.criado||0)-(a.criado||0)); },
+  async eventos(){ return ajustar(db().ev.slice().sort((a,b)=>(b.criado||0)-(a.criado||0))); },
   async salvarEvento(ev, quem){ const d=db(); const i=d.ev.findIndex(x=>x.id===ev.id);
     if(i<0){ if(d.ev.some(x=>x.slug===ev.slug)) ev.slug += '-' + Math.random().toString(36).slice(2,5); d.ev.push(ev); registrar(d,ev.id,quem,'Evento criado: '+ev.nome); }
-    else { d.ev[i]=ev; registrar(d,ev.id,quem,'Evento alterado'); }
-    raw.gravar(d); return ev; },
+    else { ev.ci_seq=d.ev[i].ci_seq||0; d.ev[i]=ev; registrar(d,ev.id,quem,'Evento alterado'); }
+    raw.gravar(d); return ajustar(ev); },
   async participantes(evId){ return db().p.filter(x=>x.ev===evId); },
   async remover(id, quem){ const d=db(); const p=d.p.find(x=>x.id===id); if(!p) return; d.p=d.p.filter(x=>x!==p); registrar(d,p.ev,quem,'Participante excluído: '+p.nome); raw.gravar(d); },
   async apagarBiometrias(evId, quem){ const d=db(); let n=0; d.p.forEach(x=>{ if(x.ev===evId && x.face){ x.face=null; n++; } }); registrar(d,evId,quem,`Biometrias apagadas (${n})`); raw.gravar(d); return n; },
@@ -160,9 +174,9 @@ function storeSupabase(cfg){
   }
   return {
     modo: 'supabase',
-    eventoPublico: slug => rpc('ck_evento_publico', {p_slug:slug}),
+    eventoPublico: slug => rpc('ck_evento_publico', {p_slug:slug}).then(ajustar),
     inscrever: (slug, dados) => rpc('ck_inscrever', {p_slug:slug, p_dados:dados}),
-    recEntrar: (slug, pin, quem) => rpc('ck_rec_entrar', {p_slug:slug, p_pin:pin, p_quem:quem}),
+    recEntrar: (slug, pin, quem) => rpc('ck_rec_entrar', {p_slug:slug, p_pin:pin, p_quem:quem}).then(ajustar),
     recParticipantes: (slug, pin) => sincronizar('rec:' + slug, v => rpc('ck_rec_sync', {p_slug:slug, p_pin:pin, p_desde:v}),
                                                    () => rpc('ck_rec_participantes', {p_slug:slug, p_pin:pin})),
     // rostos só para quem abre o modo Rosto, e só os que ainda faltam
@@ -184,8 +198,8 @@ function storeSupabase(cfg){
     async admCriarConta(email, senha){ const {data, error} = await sb.auth.signUp({email, password:senha, options:{emailRedirectTo: location.href.split('?')[0]}});
       if(error) throw new Error(msg(error.message)); return data && data.session ? eu() : {confirmar:true}; },
     admSair: () => sb.auth.signOut(),
-    eventos: () => rpc('ck_adm_eventos'),
-    salvarEvento: ev => { const x={...ev}; if(!/^[0-9a-f-]{36}$/.test(x.id||'')) delete x.id; return rpc('ck_adm_salvar_evento', {p_ev:x}); },
+    eventos: () => rpc('ck_adm_eventos').then(ajustar),
+    salvarEvento: ev => { const x={...ev}; if(!/^[0-9a-f-]{36}$/.test(x.id||'')) delete x.id; return rpc('ck_adm_salvar_evento', {p_ev:x}).then(ajustar); },
     participantes: evId => sincronizar('adm:' + evId, v => rpc('ck_adm_sync', {p_ev:evId, p_desde:v}),
                                        () => rpc('ck_adm_participantes', {p_ev:evId})),
     remover: id => rpc('ck_adm_remover', {p_id:id}),
@@ -218,6 +232,8 @@ CK.labelHTML = (p, ev) => { const e=CK.ETQ[ev.etq]||CK.ETQ['90x50'], c=ev.campos
   const fs=Math.min(e.h*0.3, e.w*0.088), nm=CK.nomeCracha(p.nome), size=nm.length>16 ? fs*0.82 : fs;
   return `<div class="label" style="width:${e.w}mm;height:${e.h}mm;font-size:${size}mm"><div class="lt"><div class="ln">${esc(nm)}</div>`+
     (c.empresa.et&&p.empresa?`<div class="le">${esc(p.empresa)}</div>`:'')+(c.cargo.et&&p.cargo?`<div class="lc">${esc(p.cargo)}</div>`:'')+(c.setor.et&&p.setor?`<div class="lc">${esc(p.setor)}</div>`:'')+
+    ((c.cidade.et&&p.cidade)||(c.uf.et&&p.uf)?`<div class="lc">${esc([c.cidade.et?p.cidade:'', c.uf.et?p.uf:''].filter(Boolean).join(' - '))}</div>`:'')+
+    (ev.num_etq&&p.ci&&p.ci.n?`<div class="lnum">nº ${p.ci.n}</div>`:'')+ // número de chegada, para o sorteio
     (e.h>=40?`<div class="lv">${esc(ev.nome)}</div>`:'')+`</div><div class="lq" style="height:${Math.min(e.h-6,e.w*0.34)}mm">${CK.qrSvg(CK.qrTxt(p))}</div></div>`; };
 function areaImpressao(){ let a=CK.$('#print-area'); if(!a){ a=document.createElement('div'); a.id='print-area'; document.body.appendChild(a); }
   let s=CK.$('#page-style'); if(!s){ s=document.createElement('style'); s.id='page-style'; document.head.appendChild(s); } return [a,s]; }
@@ -252,7 +268,8 @@ CK.dist = (a,b) => { let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+
 CK.camposHTML = (ev, pref) => CK.CAMPOS.filter(f=>ev.campos[f.k].ex).map(f => {
   const ob=ev.campos[f.k].ob, id=pref+f.k, lb=`<span>${f.l}${ob?' <em>*</em>':''}</span>`;
   if(f.k==='idade') return `<label class="fld">${lb}<select id="${id}"><option value="">Selecione</option>${CK.FAIXAS.map(x=>`<option>${x}</option>`).join('')}</select><small>Pedimos a faixa, não a idade exata.</small></label>`;
-  const t=f.k==='email'?'email':'text', ex=f.k==='cpf'?' inputmode="numeric" maxlength="14" placeholder="000.000.000-00"':'', ac=f.k==='nome'?' autocomplete="name"':f.k==='email'?' autocomplete="email"':f.k==='empresa'?' autocomplete="organization"':'';
+  if(f.k==='uf') return `<label class="fld">${lb}<select id="${id}" autocomplete="address-level1"><option value="">Selecione</option>${CK.UFS.map(x=>`<option>${x}</option>`).join('')}</select></label>`;
+  const t=f.k==='email'?'email':'text', ex=f.k==='cpf'?' inputmode="numeric" maxlength="14" placeholder="000.000.000-00"':f.k==='cidade'?' maxlength="80"':'', ac=f.k==='nome'?' autocomplete="name"':f.k==='email'?' autocomplete="email"':f.k==='empresa'?' autocomplete="organization"':f.k==='cidade'?' autocomplete="address-level2"':'';
   return `<label class="fld">${lb}<input id="${id}" type="${t}"${ex}${ac}></label>`; }).join('');
 CK.lerCampos = (ev, pref, root) => { const d={}, erros=[];
   root.querySelectorAll('.fld').forEach(f=>f.classList.remove('bad'));

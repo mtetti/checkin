@@ -192,7 +192,8 @@ function mostrarOk(p, ja){
   ultimo = p; const ico = $('#ok-ico'); ico.classList.toggle('warn', ja); ico.textContent = ja ? '!' : '✓';
   $('#ok-nome').textContent = p.nome; $('#ok-info').textContent = [p.empresa, p.cargo].filter(Boolean).join(' · ');
   const t = $('#ok-tag'); t.className = 'tag ' + (ja ? 'warn' : 'ok');
-  t.textContent = ja ? `Já tinha feito check-in às ${CK.hora(p.ci.ts)}` : `Tá na lista! Check-in às ${CK.hora(p.ci.ts)} · ${MODO[p.ci.modo]}`;
+  const n = p.ci.n ? ` · nº ${p.ci.n}` : ''; // número de chegada (sorteio)
+  t.textContent = ja ? `Já tinha feito check-in às ${CK.hora(p.ci.ts)}${n}` : `Tá na lista! Check-in às ${CK.hora(p.ci.ts)} · ${MODO[p.ci.modo]}${n}`;
   $('#ok-print').textContent = ja ? 'Reimprimir etiqueta' : 'Imprimir etiqueta';
   if(!$('#dlg-ok').open) $('#dlg-ok').showModal(); $('#ok-next').focus();
 }

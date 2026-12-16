@@ -98,6 +98,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .label .lt{flex:1;display:grid;gap:1mm;min-width:0}
 .label .ln{font-weight:800;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
 .label .le{font-weight:600;font-size:.52em;line-height:1.2}.label .lc{font-size:.45em;line-height:1.2}
+.label .lnum{justify-self:start;font-weight:800;font-size:.42em;line-height:1;border:.35mm solid #000;border-radius:1mm;padding:.5mm 1.4mm;font-variant-numeric:tabular-nums}
 .label .lv{font-size:.34em;color:#444;margin-top:1mm;border-top:.3mm solid #000;padding-top:1mm}
 .label .lq{flex:none;aspect-ratio:1}.label .lq svg{width:100%;height:100%;display:block}
 .prt{font:11pt/1.4 Inter,Arial,sans-serif;color:#000}.prt h1{font-size:18pt;margin:0 0 2mm}.prt p{margin:0 0 4mm;color:#333}

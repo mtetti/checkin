@@ -15,6 +15,7 @@ Sistema web de check-in e credenciamento para eventos: cadastro público, recep�
 | `cadastro.html?e=<evento>` | Participante | Público, só o formulário |
 | `recepcao.html?e=<evento>` | Recepcionista | PIN do evento + nome |
 | `admin.html` | Organizador | E-mail e senha (a primeira conta criada vira administradora) |
+| `telao.html` | Telão de LED do sorteio | Aberta pelo admin (Sorteio › Telão de LED), no mesmo computador |
 | `index.html` | Testes | Lista os eventos com os 3 links |
 
 Evento de exemplo: `encontro-fornecedores`, PIN `1234`.
@@ -34,11 +35,13 @@ Servidor local: `python3 -m http.server` na pasta do projeto e abra `http://loca
 index.html        página de testes
 cadastro.html     inscrição do participante (+ selfie opcional)
 recepcao.html     check-in: nome/CPF, QR code, rosto, cadastro rápido
-admin.html        painel, relatórios, links, configuração, LGPD
+admin.html        painel, relatórios (filtros, resumo por grupo), sorteio, links, configuração, LGPD
+telao.html        2ª tela do sorteio para telão de LED (tamanho e posição em pixels)
 assets/core.js    camada de dados (demo ou Supabase), CPF, etiqueta, impressão, câmera e rosto
 config.js         conexão com o Supabase
 supabase/schema.sql  banco: tabelas, regras de acesso e funções
 supabase/sincronizacao.sql  atualização de dez/2026 para bancos já criados
+supabase/cidade-sorteio.sql  cidade/UF e número de chegada (rodar depois do sincronizacao.sql)
 assets/style.css  estilos compartilhados
 ```
 
@@ -46,6 +49,7 @@ assets/style.css  estilos compartilhados
 
 - `supabase/schema.sql`: tabelas, regras de acesso, funções e dados de exemplo. Cole no SQL Editor e rode (pode rodar de novo sem perder dados).
 - `supabase/sincronizacao.sql`: para bancos criados antes de dez/2026. Acrescenta a sincronização por mudanças (só acrescenta; as páginas antigas continuam funcionando).
+- `supabase/cidade-sorteio.sql`: depois do anterior. Campos Cidade e Estado (UF) e o número de chegada: cada check-in recebe 1, 2, 3… por evento (contador `ci_seq` travado na transação, sem repetir nem pular com várias mesas), guardado em `ci.n`, impresso na etiqueta (opção `num_etq`) e usado no sorteio. Numera também os check-ins que já existiam.
 - `config.js`: URL do projeto e chave **publishable** (pública por natureza). A chave secreta **nunca** vai para este repositório.
 - As tabelas ficam fechadas (RLS ligado, sem políticas). Tudo passa por funções:
   - **Público:** `ck_evento_publico` (sem PIN) e `ck_inscrever`

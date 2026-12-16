@@ -63,6 +63,34 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 .lk{display:grid;gap:12px;align-content:start}.lk .row{display:flex;gap:8px;flex-wrap:wrap}.lk .row input{flex:1 1 240px;font-size:14px}
 .qrbox{width:200px;background:#fff;padding:12px;border-radius:14px;border:1px solid var(--line)}
 .pinbig{font-size:40px;font-weight:800;letter-spacing:.2em;color:var(--lar-d)}
+.resumo{border-top:1px solid var(--line2);padding-top:14px;margin:4px 0 16px}
+.resumo label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--muted)}.resumo select{min-height:36px;font-size:14px}
+.gt td.n,.gt th.n{text-align:right;font-variant-numeric:tabular-nums}.gt tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.sorteio{display:grid;gap:16px;align-content:start}
+.s-tela{background:var(--pet);color:#fff;border-radius:18px;min-height:300px;display:grid;place-content:center;justify-items:center;text-align:center;padding:28px 18px;gap:6px}
+.s-rot{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lar-h)}
+.s-num{font-size:clamp(72px,14vw,150px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.s-tela.modo-nome .s-num{font-size:clamp(30px,5vw,56px);letter-spacing:-.01em;line-height:1.1;max-width:14ch}
+.s-nome{font-size:clamp(20px,3vw,30px);font-weight:700}.s-info{font-size:15px;color:#C9DCDA;min-height:1.2em}
+.s-tela.girando .s-num,.s-tela.girando .s-nome{opacity:.55}
+.s-tela.ganhou .s-num{color:var(--lar);animation:pulo .5s ease-out}
+@keyframes pulo{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.s-acoes{display:flex;gap:10px;flex-wrap:wrap}.s-acoes .btn.big{flex:1 1 220px;width:auto}
+.s-opcoes{display:grid;gap:10px}
+.telao{border:1px solid var(--line);border-radius:14px;padding:12px 14px}.telao summary{cursor:pointer;font-weight:700;display:flex;gap:10px;align-items:center;list-style:none}.telao summary::-webkit-details-marker{display:none}
+.telao summary::after{content:'▾';margin-left:auto;color:var(--muted)}.telao[open] summary::after{content:'▴'}
+.telao-in{display:grid;gap:12px;margin-top:12px}.grid-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.grid-t label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}.grid-t input[type=range]{min-height:36px;padding:0}
+#s-palco:fullscreen .telao{display:none}
+.s-lista{margin:12px 0;padding:0;list-style:none;display:grid;gap:8px;max-height:420px;overflow:auto}
+.s-lista li{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:12px}
+.s-lista b.n{min-width:52px;text-align:center;font-size:18px;color:var(--lar-d);font-variant-numeric:tabular-nums}.s-lista small{color:var(--muted);display:block}
+#s-palco:fullscreen{background:var(--pet);padding:4vh 4vw;grid-template-rows:1fr auto;align-content:stretch}
+#s-palco:fullscreen .seg,#s-palco:fullscreen .s-opcoes,#s-palco:fullscreen #s-part,#s-palco:fullscreen #s-cheia{display:none}
+#s-palco:fullscreen .s-tela{min-height:0}
+#s-palco:fullscreen .s-num{font-size:min(38vh,30vw)}#s-palco:fullscreen .s-tela.modo-nome .s-num{font-size:min(14vh,8vw)}
+#s-palco:fullscreen .s-nome{font-size:min(8vh,5vw)}#s-palco:fullscreen .s-info{font-size:min(4vh,3vw)}
+#s-palco:fullscreen .s-acoes{justify-content:center}#s-palco:fullscreen #s-ir{flex:0 1 420px}
 .vazio{text-align:center;display:grid;gap:12px;justify-items:center;padding:48px 20px}
 @media (max-width:900px){
   .sidebar{display:none}
@@ -97,7 +125,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 <div class="layout" id="app" hidden>
   <aside class="sidebar">
     <div class="brand"><img class="logo" src="assets/logo/logo-branco.svg" alt="Tô na Lista" width="124" height="34"><small>BFLAB + Mtetti</small></div>
-    <nav class="nav" id="tabs"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Painel</button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Relatórios</button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg>Links e QR</button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configurar</button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Dados e LGPD</button></nav>
+    <nav class="nav" id="tabs"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Painel</button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Relatórios</button><button type="button" data-t="sorteio"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8H8.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8zM12 8h3.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8z"/></svg>Sorteio</button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg>Links e QR</button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configurar</button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Dados e LGPD</button></nav>
     <div class="me"><div class="avatar" id="me-av">A</div><div style="min-width:0"><div class="me-name" id="me-nome">Admin</div><div class="me-sub">Administrador</div></div><button id="sair" type="button" title="Sair" aria-label="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button></div>
   </aside>
   <div class="main-col">
@@ -122,6 +150,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
           <div class="card"><h3>Por modo de check-in</h3><div class="bars" id="b-modo"></div></div>
           <div class="card"><h3>Presença por empresa</h3><div class="bars" id="b-emp"></div></div>
           <div class="card"><h3>Por faixa etária</h3><div class="bars" id="b-idade"></div></div>
+          <div class="card" id="c-cid" hidden><h3>Por cidade</h3><div class="bars" id="b-cid"></div></div>
         </div>
       </section>
 
@@ -134,6 +163,8 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
             <label>Setor<select id="f-set"></select></label>
             <label>Cargo<select id="f-car"></select></label>
             <label>Faixa etária<select id="f-ida"></select></label>
+            <label>Cidade<select id="f-cid"></select></label>
+            <label>Estado<select id="f-uf"></select></label>
             <label>Modo<select id="f-modo"><option value="">Todos</option><option value="qr">QR code</option><option value="nome">Nome/CPF</option><option value="facial">Rosto</option><option value="balcao">Balcão</option></select></label>
             <label>Origem<select id="f-orig"><option value="">Todas</option><option value="pre">Pré-cadastro</option><option value="balcao">Na hora</option></select></label>
             <label>Check-in a partir de<input id="f-de" type="time"></label>
@@ -142,10 +173,54 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
           <div class="rep-bar">
             <b id="rep-n">0 participantes</b>
             <button class="btn ghost sm" id="f-limpar" type="button">Limpar filtros</button>
-            <button class="btn sm" id="rep-csv" type="button">Exportar para Excel</button>
+            <button class="btn sm" id="rep-csv" type="button">Exportar lista (Excel)</button>
             <button class="btn sm" id="rep-pdf" type="button">Imprimir / PDF</button>
           </div>
+          <div class="resumo">
+            <div class="rep-bar"><label>Resumo por <select id="g-por"></select></label><button class="btn sm" id="g-csv" type="button">Exportar resumo (Excel)</button></div>
+            <div style="overflow-x:auto"><table class="stack gt" id="g-tab"></table></div>
+          </div>
           <div class="scroll" style="overflow-x:auto"><table class="stack" id="rep-tab"></table></div>
+        </div>
+      </section>
+
+      <section id="t-sorteio" hidden>
+        <div class="two">
+          <div class="card sorteio" id="s-palco">
+            <div class="seg" role="group" aria-label="Tipo de sorteio"><button type="button" data-sm="num" class="on">Por número</button><button type="button" data-sm="nome">Por nome</button></div>
+            <div class="s-tela" id="s-tela" aria-live="polite"><div class="s-rot" id="s-rot"></div><div class="s-num" id="s-num"></div><div class="s-nome" id="s-nome"></div><div class="s-info" id="s-info"></div></div>
+            <div class="s-acoes"><button class="btn hot big" id="s-ir" type="button">Sortear</button><button class="btn ghost" id="s-cheia" type="button">Tela cheia</button></div>
+            <div class="s-opcoes">
+              <label class="chk"><input type="checkbox" id="s-pres" checked> <span>Só quem fez check-in</span></label>
+              <label class="chk"><input type="checkbox" id="s-norep" checked> <span>Não repetir quem já ganhou</span></label>
+              <label class="chk"><input type="checkbox" id="s-mostra" checked> <span>Mostrar o nome junto do número</span></label>
+            </div>
+            <p class="mut small" id="s-part" style="margin:0"></p>
+            <details class="telao" id="s-telao">
+              <summary>Telão de LED (2ª tela) <span class="tag wait" id="t-stat">desconectado</span></summary>
+              <div class="telao-in">
+                <div class="actions"><button class="btn sm" id="t-abrir" type="button">Abrir 2ª tela</button><button class="btn ghost sm" id="t-teste" type="button">Mostrar grade de teste</button></div>
+                <div class="grid-t">
+                  <label>Resolução do painel<select id="t-pre"></select></label>
+                  <label>Largura (px)<input id="t-w" type="number" inputmode="numeric" min="64" max="7680"></label>
+                  <label>Altura (px)<input id="t-h" type="number" inputmode="numeric" min="32" max="4320"></label>
+                  <label>Posição X (px)<input id="t-x" type="number" inputmode="numeric" min="0" max="7680"></label>
+                  <label>Posição Y (px)<input id="t-y" type="number" inputmode="numeric" min="0" max="4320"></label>
+                  <label>Fundo<select id="t-fundo"><option value="pet">Petróleo</option><option value="preto">Preto</option></select></label>
+                  <label>Tamanho do texto <span id="t-esc-v"></span><input id="t-esc" type="range" min="50" max="150" step="5"></label>
+                </div>
+                <label class="chk"><input type="checkbox" id="t-marca"> <span>Mostrar logo e nome do evento</span></label>
+                <label class="chk"><input type="checkbox" id="t-real"> <span>Pixels reais (compensa o zoom do Windows, ex.: 125%)</span></label>
+                <p class="mut small" style="margin:0">Abra a 2ª tela, leve para o monitor ou a saída HDMI do telão e clique nela para tela cheia. O sorteio ocupa exatamente a largura × altura do painel, a partir do ponto X, Y da tela. Funciona no Chrome ou no Edge, com o admin e o telão no mesmo computador.</p>
+              </div>
+            </details>
+          </div>
+          <div class="card">
+            <h3>Ganhadores</h3>
+            <p class="mut small" style="margin:6px 0 0">O número é a ordem de chegada: o 1º check-in é o nº 1. Ele sai impresso na etiqueta.</p>
+            <ol class="s-lista" id="s-lista"></ol>
+            <div class="actions"><button class="btn ghost sm" id="s-csv" type="button">Exportar (Excel)</button><button class="btn ghost sm" id="s-limpar" type="button">Limpar lista</button></div>
+          </div>
         </div>
       </section>
 
@@ -189,6 +264,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
               <label>Tamanho da etiqueta<select id="e-etq"></select></label>
               <label>Apagar dados após<select id="e-ret"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></label>
             </div>
+            <label class="chk"><input type="checkbox" id="e-num"> <span>Imprimir o número de chegada na etiqueta (para sorteio)</span></label>
             <p class="err" id="ev-err"></p>
             <div class="actions"><button class="btn hot" type="submit">Salvar evento</button><button class="btn ghost" type="button" id="ev-cancel" hidden>Cancelar</button></div>
           </form>
@@ -224,7 +300,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
       </section>
       </div>
     </main>
-    <nav class="bottomnav" id="tabs-m"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Painel</span></button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Relatórios</span></button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg><span>Links</span></button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Evento</span></button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>LGPD</span></button></nav>
+    <nav class="bottomnav" id="tabs-m"><button type="button" data-t="painel" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Painel</span></button><button type="button" data-t="rel"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Relatórios</span></button><button type="button" data-t="sorteio"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8H8.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8zM12 8h3.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8z"/></svg><span>Sorteio</span></button><button type="button" data-t="links"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-3"/></svg><span>Links</span></button><button type="button" data-t="evento"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Evento</span></button><button type="button" data-t="dados"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>LGPD</span></button></nav>
   </div>
 </div>
 
@@ -297,8 +373,8 @@ function render(manterForm){
   $('#ev-nome').textContent = novo ? 'Novo evento' : ev.nome;
   $('#ev-sub').textContent = novo ? 'Preencha e salve para gerar os links.' : [CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · ');
   $$('#tabs button, #tabs-m button').forEach(b => { b.classList.toggle('on', b.dataset.t === aba); b.hidden = novo && b.dataset.t !== 'evento'; });
-  ['painel','rel','links','evento','dados'].forEach(t => $('#t-' + t).hidden = t !== aba);
-  if(aba === 'painel') painel(); if(aba === 'rel') relatorio(true); if(aba === 'links') links(); if(aba === 'evento' && !manterForm) formEvento(); if(aba === 'dados') dados();
+  ['painel','rel','sorteio','links','evento','dados'].forEach(t => $('#t-' + t).hidden = t !== aba);
+  if(aba === 'painel') painel(); if(aba === 'rel') relatorio(true); if(aba === 'sorteio') sorteio(); if(aba === 'links') links(); if(aba === 'evento' && !manterForm) formEvento(); if(aba === 'dados') dados();
 }
 
 /* ---------- painel ---------- */
@@ -314,6 +390,18 @@ function painel(){
   $('#b-emp').innerHTML = barras(Object.entries(em).sort((a,b) => b[1][1]-a[1][1]).slice(0,8).map(([k, [p, t]]) => [k, p/t*100, `${p}/${t}`]), 100);
   const id = {}; ps.forEach(x => { const k = x.idade || 'Não informada'; id[k] = (id[k]||0) + 1; });
   $('#b-idade').innerHTML = barras([...FAIXAS, 'Não informada'].filter(k => id[k]).map(k => [k, id[k]]), Math.max(0, ...Object.values(id)));
+  const cs = cidades(ps); $('#c-cid').hidden = !cs.length;
+  $('#b-cid').innerHTML = barras(cs.slice(0, 8).map(c => [c.l, c.n]), cs.length ? cs[0].n : 0);
+}
+// cidades agrupadas sem diferenciar maiúsculas e acentos ("campinas" = "Campinas"); mostra a grafia mais usada
+const chaveCid = x => CK.norm(x.cidade).trim().replace(/\s+/g, ' ');
+function cidades(lista){
+  const g = new Map();
+  lista.forEach(x => { const k = chaveCid(x); if(!k) return; const c = g.get(k) || {k, n:0, nomes:{}, ufs:{}}; c.n++;
+    c.nomes[x.cidade.trim()] = (c.nomes[x.cidade.trim()] || 0) + 1; if(x.uf) c.ufs[x.uf] = (c.ufs[x.uf] || 0) + 1; g.set(k, c); });
+  const top = o => Object.entries(o).sort((a,b) => b[1]-a[1])[0];
+  return [...g.values()].map(c => { const uf = top(c.ufs); return {k:c.k, n:c.n, l:top(c.nomes)[0] + (uf && Object.keys(c.ufs).length === 1 ? ' - ' + uf[0] : '')}; })
+    .sort((a,b) => b.n - a.n || a.l.localeCompare(b.l));
 }
 
 /* ---------- relatórios ---------- */
@@ -325,15 +413,22 @@ function filtrar(){
   return ps.filter(x => (!t || CK.norm(x.nome).includes(t) || CK.norm(x.email).includes(t) || (td.length >= 3 && x.cpf.includes(td)))
     && (!v('f-st') || (v('f-st') === 'p') === !!x.ci) && (!v('f-emp') || x.empresa === v('f-emp')) && (!v('f-set') || x.setor === v('f-set'))
     && (!v('f-car') || x.cargo === v('f-car')) && (!v('f-ida') || x.idade === v('f-ida')) && (!v('f-modo') || (x.ci && x.ci.modo === v('f-modo')))
+    && (!v('f-cid') || chaveCid(x) === v('f-cid')) && (!v('f-uf') || x.uf === v('f-uf'))
     && (!v('f-orig') || x.origem === v('f-orig')) && (!v('f-de') || (x.ci && hm(x.ci.ts) >= v('f-de'))) && (!v('f-ate') || (x.ci && hm(x.ci.ts) <= v('f-ate'))))
     .sort((a,b) => a.nome.localeCompare(b.nome));
 }
-const COLS = [['Nome',x=>x.nome],['CPF',x=>x.cpf?CK.fmtCPF(x.cpf):''],['E-mail',x=>x.email],['Empresa',x=>x.empresa],['Cargo',x=>x.cargo],['Setor',x=>x.setor],['Faixa etária',x=>x.idade],
-  ['Status',x=>x.ci?'Presente':'Aguardando'],['Check-in',x=>x.ci?CK.dataHora(x.ci.ts):''],['Modo',x=>x.ci?MODO[x.ci.modo]:''],['Recepcionista',x=>x.ci?x.ci.por:''],['Origem',x=>x.origem==='balcao'?'Na hora':'Pré-cadastro'],['Rosto',x=>x.face?'Sim':'Não']];
-const NA_TELA = ['Nome','Empresa','Cargo','Setor','Faixa etária','Status','Check-in','Modo','Origem'];
+const COLS = [['Nome',x=>x.nome],['CPF',x=>x.cpf?CK.fmtCPF(x.cpf):''],['E-mail',x=>x.email],['Empresa',x=>x.empresa],['Cargo',x=>x.cargo],['Setor',x=>x.setor],['Cidade',x=>x.cidade||''],['UF',x=>x.uf||''],['Faixa etária',x=>x.idade],
+  ['Status',x=>x.ci?'Presente':'Aguardando'],['Nº',x=>x.ci&&x.ci.n?x.ci.n:''],['Check-in',x=>x.ci?CK.dataHora(x.ci.ts):''],['Modo',x=>x.ci?MODO[x.ci.modo]:''],['Recepcionista',x=>x.ci?x.ci.por:''],['Origem',x=>x.origem==='balcao'?'Na hora':'Pré-cadastro'],['Rosto',x=>x.face?'Sim':'Não']];
+const NA_TELA = ['Nome','Empresa','Cargo','Setor','Cidade','Faixa etária','Status','Nº','Check-in','Modo','Origem'];
 function relatorio(refazer){
-  if(refazer){ opcoes($('#f-emp'), uniq('empresa'), 'Todas'); opcoes($('#f-set'), uniq('setor'), 'Todos'); opcoes($('#f-car'), uniq('cargo'), 'Todos'); opcoes($('#f-ida'), FAIXAS, 'Todas'); }
-  const r = filtrar(), cs = COLS.filter(c => NA_TELA.includes(c[0]));
+  if(refazer){ opcoes($('#f-emp'), uniq('empresa'), 'Todas'); opcoes($('#f-set'), uniq('setor'), 'Todos'); opcoes($('#f-car'), uniq('cargo'), 'Todos'); opcoes($('#f-ida'), FAIXAS, 'Todas');
+    const fc = $('#f-cid'), vc = fc.value, cs0 = cidades(ps); fc.innerHTML = '<option value="">Todas</option>' + cs0.map(c => `<option value="${esc(c.k)}">${esc(c.l)}</option>`).join(''); if(cs0.some(c => c.k === vc)) fc.value = vc;
+    opcoes($('#f-uf'), uniq('uf'), 'Todos');
+    const gp = $('#g-por'), vg = gp.value || 'empresa'; gp.innerHTML = Object.entries(GRUPOS).map(([k, g]) => `<option value="${k}">${g[0]}</option>`).join(''); gp.value = vg; }
+  // colunas de campos desligados no evento não aparecem na tela
+  const off = {Cargo:'cargo', Empresa:'empresa', Setor:'setor', Cidade:'cidade', 'Faixa etária':'idade'};
+  const r = filtrar(), cs = COLS.filter(c => NA_TELA.includes(c[0]) && !(off[c[0]] && !ev.campos[off[c[0]]].ex && !ps.some(x => x[off[c[0]]])));
+  resumo(r);
   $('#rep-n').textContent = `${r.length} participante${r.length === 1 ? '' : 's'}`;
   $('#rep-tab').innerHTML = `<thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody>` + r.map(x => '<tr>' +
     cs.map(c => c[0] === 'Status' ? `<td data-l="${c[0]}"><span class="tag ${x.ci?'ok':'wait'}">${c[1](x)}</span></td>` : `<td data-l="${c[0]}">${esc(c[1](x))}</td>`).join('') +
@@ -347,9 +442,130 @@ $('#rep-tab').addEventListener('click', async e => { const b = e.target.closest(
 $('#rep-csv').addEventListener('click', () => { const r = filtrar(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '﻿' + [COLS.map(c => q(c[0])).join(';'), ...r.map(x => COLS.map(c => q(c[1](x))).join(';'))].join('\r\n');
   CK.baixar(`relatorio-${CK.slug(ev.nome)}.csv`, csv, 'text/csv;charset=utf-8'); CK.store.registrar(ev.id, QUEM, `Relatório exportado (${r.length} linhas)`).catch(()=>{}); });
+/* resumo por grupo (respeita os filtros acima) */
+const hh = ts => String(new Date(ts).getHours()).padStart(2,'0') + 'h';
+const GRUPOS = {
+  empresa:['Empresa', x => x.empresa], setor:['Setor', x => x.setor], cargo:['Cargo', x => x.cargo], idade:['Faixa etária', x => x.idade, FAIXAS],
+  cidade:['Cidade', x => x.cidade ? chaveCid(x) : ''], uf:['Estado', x => x.uf], modo:['Modo de check-in', x => x.ci ? MODO[x.ci.modo] : ''],
+  origem:['Origem', x => x.origem === 'balcao' ? 'Na hora' : 'Pré-cadastro'], hora:['Hora do check-in', x => x.ci ? hh(x.ci.ts) : ''], por:['Recepcionista', x => x.ci ? x.ci.por : '']
+};
+function agrupar(r){
+  const g = GRUPOS[$('#g-por').value] || GRUPOS.empresa, nomes = $('#g-por').value === 'cidade' ? new Map(cidades(r).map(c => [c.k, c.l])) : null, m = new Map();
+  r.forEach(x => { const k = g[1](x) || ''; const c = m.get(k) || [0, 0]; c[0]++; if(x.ci) c[1]++; m.set(k, c); });
+  const so = ['modo','hora','por'].includes($('#g-por').value), vazio = so ? 'Sem check-in' : 'Não informado';
+  const linhas = [...m.entries()].map(([k, [t, p]]) => ({l: k ? (nomes ? nomes.get(k) || k : k) : vazio, k, t, p}));
+  const ordem = g[2];
+  linhas.sort((a,b) => (!a.k) - (!b.k) || (ordem ? ordem.indexOf(a.k) - ordem.indexOf(b.k) : $('#g-por').value === 'hora' ? a.k.localeCompare(b.k) : b.t - a.t || a.l.localeCompare(b.l)));
+  return {nome: g[0], linhas, so};
+}
+const pct = (p, t) => t ? Math.round(p / t * 100) + '%' : '—';
+function resumo(r){
+  const {nome, linhas, so} = agrupar(r), T = r.length, P = r.filter(x => x.ci).length;
+  $('#g-tab').innerHTML = `<thead><tr><th>${esc(nome)}</th>${so ? '' : '<th class="n">Inscritos</th>'}<th class="n">Presentes</th>${so ? '<th class="n">% dos presentes</th>' : '<th class="n">Comparecimento</th>'}</tr></thead><tbody>` +
+    linhas.map(x => `<tr><td data-l="${esc(nome)}">${esc(x.l)}</td>${so ? '' : `<td class="n" data-l="Inscritos">${x.t}</td>`}<td class="n" data-l="Presentes">${so ? (x.k ? x.p : '') : x.p}</td><td class="n" data-l="${so ? '% dos presentes' : 'Comparecimento'}">${so ? (x.k ? pct(x.p, P) : '') : pct(x.p, x.t)}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td>Total</td>${so ? '' : `<td class="n">${T}</td>`}<td class="n">${P}</td><td class="n">${so ? '100%' : pct(P, T)}</td></tr></tfoot>`;
+}
+$('#g-por').addEventListener('change', () => resumo(filtrar()));
+const csvDe = (cab, linhas) => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"'; return '\ufeff' + [cab.map(q).join(';'), ...linhas.map(l => l.map(q).join(';'))].join('\r\n'); };
+$('#g-csv').addEventListener('click', () => { const r = filtrar(), {nome, linhas, so} = agrupar(r), P = r.filter(x => x.ci).length;
+  const cab = so ? [nome, 'Presentes', '% dos presentes'] : [nome, 'Inscritos', 'Presentes', 'Comparecimento'];
+  const ls = linhas.filter(x => !so || x.k).map(x => so ? [x.l, x.p, pct(x.p, P)] : [x.l, x.t, x.p, pct(x.p, x.t)]);
+  ls.push(so ? ['Total', P, '100%'] : ['Total', r.length, P, pct(P, r.length)]);
+  CK.baixar(`resumo-${CK.slug(nome)}-${CK.slug(ev.nome)}.csv`, csvDe(cab, ls), 'text/csv;charset=utf-8');
+  CK.store.registrar(ev.id, QUEM, `Resumo por ${nome.toLowerCase()} exportado`).catch(()=>{}); });
 $('#rep-pdf').addEventListener('click', () => { const r = filtrar(), cs = COLS.filter(c => ['Nome','Empresa','Cargo','Setor','Status','Check-in','Modo'].includes(c[0]));
   CK.imprimir(`<div class="prt"><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))} · ${r.length} participantes · ${r.filter(x => x.ci).length} presentes · gerado em ${CK.dataHora(Date.now())}</p><table><thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cs.map(c => `<td>${esc(c[1](x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, '@page{size:A4;margin:12mm}', 'print-report');
   CK.store.registrar(ev.id, QUEM, 'Relatório impresso').catch(()=>{}); });
+
+/* ---------- sorteio ---------- */
+const tch = 'BroadcastChannel' in window ? new BroadcastChannel('ck-telao') : null;
+let tEstado = {t:'estado', fase:'parado', modo:'num', ev:''}, tVisto = 0, tTeste = false;
+const tEnviar = m => { if(tch) tch.postMessage(m); };
+let sModo = 'num', sorteando = false, sMostrou = null;
+const sKey = () => 'ck_sorteio_' + ev.id;
+const sGanhadores = () => { try { return JSON.parse(localStorage.getItem(sKey())) || []; } catch(e){ return []; } };
+const sGuardar = g => { try { localStorage.setItem(sKey(), JSON.stringify(g)); } catch(e){} };
+const numerados = () => ps.filter(x => x.ci && x.ci.n);
+function sCandidatos(){
+  const ja = $('#s-norep').checked ? new Set(sGanhadores().map(g => g.id)) : new Set();
+  const base = sModo === 'num' ? numerados() : $('#s-pres').checked ? ps.filter(x => x.ci) : ps;
+  return base.filter(x => !ja.has(x.id));
+}
+// sorteio justo: número aleatório do navegador, sem viés de módulo
+const aleatorio = n => { const a = new Uint32Array(1), lim = Math.floor(2 ** 32 / n) * n; let v; do { crypto.getRandomValues(a); v = a[0]; } while(v >= lim); return v % n; };
+function palco(p, girando){
+  tEstado = {t:'estado', ev: ev ? ev.nome : '', modo: sModo, fase: !p ? 'parado' : girando ? 'girando' : 'ganhou',
+             n: p && p.ci ? p.ci.n : null, nome: p ? p.nome : '', empresa: p ? p.empresa || '' : '', mostra: $('#s-mostra').checked};
+  tEnviar(tEstado);
+  const t = $('#s-tela'); t.classList.toggle('modo-nome', sModo === 'nome'); t.classList.toggle('girando', !!girando); t.classList.remove('ganhou');
+  if(!p){ $('#s-rot').textContent = sModo === 'num' ? 'Sorteio por número' : 'Sorteio por nome'; $('#s-num').textContent = sModo === 'num' ? '?' : 'Quem será?'; $('#s-nome').textContent = ''; $('#s-info').textContent = ''; return; }
+  if(sModo === 'num'){ $('#s-rot').textContent = girando ? 'Sorteando…' : 'Número sorteado'; $('#s-num').textContent = p.ci.n;
+    $('#s-nome').textContent = $('#s-mostra').checked ? p.nome : ''; $('#s-info').textContent = $('#s-mostra').checked ? (p.empresa || '') : ''; }
+  else { $('#s-rot').textContent = girando ? 'Sorteando…' : 'Nome sorteado'; $('#s-num').textContent = p.nome; $('#s-nome').textContent = ''; $('#s-info').textContent = p.empresa || ''; }
+}
+function sorteio(){ // contagem e lista; o palco só muda ao sortear ou trocar o tipo
+  $$('#s-palco [data-sm]').forEach(b => b.classList.toggle('on', b.dataset.sm === sModo));
+  $('#s-pres').disabled = sModo === 'num'; if(sModo === 'num') $('#s-pres').checked = true;
+  $('#s-mostra').closest('label').hidden = sModo !== 'num';
+  const c = sCandidatos(), ns = numerados().map(x => x.ci.n);
+  $('#s-part').textContent = !c.length ? (sModo === 'num' && !ns.length ? 'Ninguém fez check-in ainda.' : 'Ninguém concorrendo agora.')
+    : `${c.length} pessoa${c.length === 1 ? '' : 's'} concorrendo` + (sModo === 'num' ? ` · chegadas de nº 1 a ${Math.max(...ns)}` : '');
+  $('#s-ir').disabled = sorteando || !c.length;
+  if(!sorteando && sMostrou !== ev.id + sModo){ palco(null); sMostrou = ev.id + sModo; $('#s-ir').textContent = 'Sortear'; }
+  const g = sGanhadores();
+  $('#s-lista').innerHTML = g.map((x, i) => `<li><b class="n">${x.n ? 'nº ' + x.n : (g.length - i) + 'º'}</b><span>${esc(x.nome)}<small>${esc([x.empresa, CK.hora(x.ts), x.modo === 'num' ? 'por número' : 'por nome'].filter(Boolean).join(' · '))}</small></span></li>`).join('')
+    || '<li class="mut" style="border:0;padding:0">Ninguém sorteado ainda.</li>';
+}
+async function sortear(){
+  const c = sCandidatos(); if(!c.length || sorteando) return;
+  sorteando = true; $('#s-ir').disabled = true;
+  const w = c[aleatorio(c.length)], dorme = ms => new Promise(r => setTimeout(r, ms));
+  let espera = 45; const fim = performance.now() + 2600;
+  while(performance.now() < fim){ palco(c[Math.floor(Math.random() * c.length)], true); await dorme(espera); espera = Math.min(espera * 1.1, 300); }
+  palco(w, false); $('#s-tela').classList.add('ganhou');
+  const g = sGanhadores(); g.unshift({id: w.id, n: w.ci && w.ci.n || null, nome: w.nome, empresa: w.empresa || '', ts: Date.now(), modo: sModo}); sGuardar(g);
+  CK.store.registrar(ev.id, QUEM, `Sorteio ${sModo === 'num' ? 'por número' : 'por nome'}: ${w.ci && w.ci.n ? 'nº ' + w.ci.n + ' · ' : ''}${w.nome}`).catch(()=>{});
+  sorteando = false; $('#s-ir').textContent = 'Sortear de novo'; sorteio();
+}
+$('#s-ir').addEventListener('click', sortear);
+$$('#s-palco [data-sm]').forEach(b => b.addEventListener('click', () => { if(sorteando) return; sModo = b.dataset.sm; sMostrou = null; sorteio(); }));
+['#s-pres', '#s-norep'].forEach(s => $(s).addEventListener('change', sorteio));
+$('#s-mostra').addEventListener('change', () => { const g = sGanhadores()[0]; const p = g && ps.find(x => x.id === g.id); if(p && sModo === 'num' && $('#s-ir').textContent !== 'Sortear') palco(p); });
+$('#s-cheia').addEventListener('click', () => { const el = $('#s-palco'); if(el.requestFullscreen) el.requestFullscreen().catch(() => CK.toast('Tela cheia indisponível aqui')); else CK.toast('Tela cheia indisponível aqui'); });
+$('#s-limpar').addEventListener('click', () => { if(!sGanhadores().length || !confirm('Limpar a lista de ganhadores? Quem saiu volta a concorrer.')) return; sGuardar([]); sMostrou = null; sorteio(); });
+$('#s-csv').addEventListener('click', () => { const g = sGanhadores(); if(!g.length){ CK.toast('Ninguém sorteado ainda'); return; }
+  CK.baixar(`sorteio-${CK.slug(ev.nome)}.csv`, csvDe(['Ordem', 'Nº de chegada', 'Nome', 'Empresa', 'Horário', 'Tipo'], g.slice().reverse().map((x, i) => [i + 1, x.n || '', x.nome, x.empresa, CK.dataHora(x.ts), x.modo === 'num' ? 'Por número' : 'Por nome'])), 'text/csv;charset=utf-8'); });
+
+/* telão de LED: 2ª janela no mesmo computador, avisada pelo próprio navegador (BroadcastChannel) */
+const TKEY = 'ck_telao_cfg', TPAD = {w:1920, h:1080, x:0, y:0, fundo:'pet', escala:100, marca:true, real:true};
+const TPRE = [[1920,1080,'Full HD'],[1280,720,'HD'],[3840,2160,'4K'],[1024,576,''],[960,540,''],[768,432,''],[640,360,''],[512,288,''],[384,216,''],[1024,256,'faixa 4:1'],[768,384,'2:1'],[1536,512,'3:1']];
+const tCfg = () => { try { return {...TPAD, ...JSON.parse(localStorage.getItem(TKEY) || '{}')}; } catch(e){ return {...TPAD}; } };
+const lim = (v, a, b, pad) => Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : pad;
+$('#t-pre').innerHTML = TPRE.map(([w, h, l]) => `<option value="${w}x${h}">${w} × ${h}${l ? ' (' + l + ')' : ''}</option>`).join('') + '<option value="">Personalizada</option>';
+function tForm(){ const c = tCfg();
+  $('#t-w').value = c.w; $('#t-h').value = c.h; $('#t-x').value = c.x; $('#t-y').value = c.y; $('#t-fundo').value = c.fundo; $('#t-esc').value = c.escala; $('#t-esc-v').textContent = c.escala + '%';
+  $('#t-marca').checked = c.marca; $('#t-real').checked = c.real; $('#t-pre').value = TPRE.some(([w, h]) => w === c.w && h === c.h) ? c.w + 'x' + c.h : ''; }
+function tSalvar(){ const c = {w: lim(+$('#t-w').value, 64, 7680, 1920), h: lim(+$('#t-h').value, 32, 4320, 1080), x: lim(+$('#t-x').value, 0, 7680, 0), y: lim(+$('#t-y').value, 0, 4320, 0),
+    fundo: $('#t-fundo').value, escala: lim(+$('#t-esc').value, 50, 150, 100), marca: $('#t-marca').checked, real: $('#t-real').checked};
+  try { localStorage.setItem(TKEY, JSON.stringify(c)); } catch(e){} tEnviar({t:'cfg', cfg:c}); $('#t-esc-v').textContent = c.escala + '%';
+  $('#t-pre').value = TPRE.some(([w, h]) => w === c.w && h === c.h) ? c.w + 'x' + c.h : ''; }
+$('#t-pre').addEventListener('change', e => { if(!e.target.value) return; const [w, h] = e.target.value.split('x'); $('#t-w').value = w; $('#t-h').value = h; tSalvar(); });
+['#t-w','#t-h','#t-x','#t-y','#t-fundo','#t-esc','#t-marca','#t-real'].forEach(s => $(s).addEventListener('input', tSalvar));
+function tStatus(){ const on = Date.now() - tVisto < 5000; $('#t-stat').textContent = on ? 'conectado' : 'desconectado'; $('#t-stat').className = 'tag ' + (on ? 'ok' : 'wait'); }
+if(tch) tch.onmessage = e => { const m = e.data || {};
+  if(m.t === 'oi'){ tEnviar({t:'cfg', cfg:tCfg()}); tEnviar(tEstado); tEnviar({t:'teste', on:tTeste}); }
+  if(m.t === 'oi' || m.t === 'pong'){ tVisto = Date.now(); tStatus(); } };
+setInterval(tStatus, 2000);
+$('#t-teste').addEventListener('click', () => { tTeste = !tTeste; tEnviar({t:'teste', on:tTeste}); $('#t-teste').textContent = tTeste ? 'Esconder grade de teste' : 'Mostrar grade de teste'; });
+$('#t-abrir').addEventListener('click', async () => {
+  if(!tch){ CK.toast('Use o Chrome ou o Edge atualizados para a 2ª tela'); return; }
+  const c = tCfg(); let pos = '';
+  // com mais de um monitor, o Chrome pode abrir direto no outro (pede permissão na primeira vez)
+  try { if('getScreenDetails' in window){ const sd = await window.getScreenDetails(); const outra = sd.screens.find(s => s !== sd.currentScreen);
+    if(outra) pos = `,left=${outra.availLeft},top=${outra.availTop}`; } } catch(e){}
+  const w = window.open('telao.html', 'ck_telao', `popup,width=${Math.min(c.w, 1280)},height=${Math.min(c.h, 800)}${pos}`);
+  if(!w) CK.toast('O navegador bloqueou a janela. Libere pop-ups para este site.'); });
+tForm();
 
 /* ---------- links e QR ---------- */
 function links(){
@@ -369,17 +585,18 @@ function formEvento(){
   $('#e-etq').innerHTML = Object.entries(ETQ).map(([k, v]) => `<option value="${k}">${v.l}</option>`).join(''); $('#e-etq').value = e.etq;
   $('#e-campos').innerHTML = CAMPOS.map(f => { const c = e.campos[f.k], trava = f.k === 'nome' ? ' disabled' : '', semEt = ['nome','cpf','email','idade'].includes(f.k) ? ' disabled' : '';
     return `<tr><td>${f.l}</td><td><input type="checkbox" data-c="${f.k}" data-a="ex"${c.ex?' checked':''}${trava} aria-label="Exibir ${f.l}"></td><td><input type="checkbox" data-c="${f.k}" data-a="ob"${c.ob?' checked':''}${trava} aria-label="${f.l} obrigatório"></td><td><input type="checkbox" data-c="${f.k}" data-a="et"${c.et?' checked':''}${semEt} aria-label="${f.l} na etiqueta"></td></tr>`; }).join('');
-  ['nome','qr','facial'].forEach(m => $('#m-' + m).checked = !!e.modos[m]); $('#ev-err').textContent = ''; formEvento.base = e; previa();
+  ['nome','qr','facial'].forEach(m => $('#m-' + m).checked = !!e.modos[m]); $('#e-num').checked = e.num_etq !== false; $('#ev-err').textContent = ''; formEvento.base = e; previa();
 }
 function lerForm(){
   const e = JSON.parse(JSON.stringify(formEvento.base));
   e.nome = $('#e-nome').value.trim(); e.data = $('#e-data').value; e.local = $('#e-local').value.trim(); e.pin = CK.soDig($('#e-pin').value); e.etq = $('#e-etq').value; e.ret = +$('#e-ret').value;
   $$('#e-campos input').forEach(i => { e.campos[i.dataset.c][i.dataset.a] = i.checked; }); e.campos.nome = {ex:true, ob:true, et:true};
   CAMPOS.forEach(f => { const c = e.campos[f.k]; if(!c.ex){ c.ob = false; c.et = false; } });
-  ['nome','qr','facial'].forEach(m => e.modos[m] = $('#m-' + m).checked); return e;
+  ['nome','qr','facial'].forEach(m => e.modos[m] = $('#m-' + m).checked); e.num_etq = $('#e-num').checked; return e;
 }
 function previa(){ const e = lerForm(); if(!e.nome) e.nome = 'Novo evento';
-  const p = ps.find(x => x.empresa && x.cargo) || {nome:'Mariana Oliveira', empresa:'Tecnova Sistemas', cargo:'Gerente', setor:'TI', cod:'ABCD2345'};
+  const x = ps.find(x => x.empresa && x.cargo) || {nome:'Mariana Oliveira', empresa:'Tecnova Sistemas', cargo:'Gerente', setor:'TI', cidade:'Campinas', uf:'SP', cod:'ABCD2345'};
+  const p = {...x, ci: x.ci && x.ci.n ? x.ci : {ts:Date.now(), modo:'qr', n:57}}; // exemplo com número de chegada
   $('#etq-prev').innerHTML = CK.labelHTML(p, e); }
 $('#ev-form').addEventListener('input', previa); $('#ev-form').addEventListener('change', previa);
 $('#ev-cancel').addEventListener('click', () => { novo = false; aba = 'painel'; render(); });

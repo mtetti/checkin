@@ -2,7 +2,7 @@
 -- Check-in de eventos (BFLAB + Mtetti) · banco no Supabase
 -- Cole tudo no SQL Editor do projeto e clique em Run.
 -- Pode rodar de novo sem perder dados (IF NOT EXISTS / CREATE OR REPLACE).
--- Banco criado antes de dez/2026: rode também (ou só) o sincronizacao.sql.
+-- Banco criado antes de dez/2026: rode também o sincronizacao.sql e depois o cidade-sorteio.sql.
 --
 -- Segurança: as tabelas ficam fechadas (RLS ligado e sem políticas).
 -- Tudo passa por funções que conferem quem está chamando:
@@ -30,6 +30,8 @@ create table if not exists public.ck_eventos (
   etq     text not null default '90x50',
   ret     int  not null default 30,
   pin     text not null,
+  ci_seq  int  not null default 0,        -- último número de chegada usado
+  num_etq boolean not null default true, -- número de chegada na etiqueta
   criado  bigint not null default (extract(epoch from now())*1000)::bigint
 );
 
@@ -43,12 +45,14 @@ create table if not exists public.ck_participantes (
   cargo   text not null default '',
   empresa text not null default '',
   setor   text not null default '',
+  cidade  text not null default '',
+  uf      text not null default '',
   idade   text not null default '',
   origem  text not null default 'pre',
   em      bigint not null default (extract(epoch from now())*1000)::bigint,
   lgpd    jsonb,
   face    jsonb,           -- vetor de 128 números do rosto (nunca a foto)
-  ci      jsonb            -- check-in: {ts, modo, por}
+  ci      jsonb            -- check-in: {ts, modo, por, n = número de chegada}
 );
 create unique index if not exists ck_participantes_cpf on public.ck_participantes(ev, cpf) where cpf <> '';
 create index if not exists ck_participantes_ev on public.ck_participantes(ev);
@@ -108,10 +112,14 @@ declare
   k text;
   v_nome text := left(trim(coalesce(p->>'nome','')), 120);
   v_cpf  text := regexp_replace(coalesce(p->>'cpf',''), '\D', '', 'g');
+  v_uf   text := upper(trim(coalesce(p->>'uf','')));
   v_face jsonb := null;
 begin
   if v_nome = '' then raise exception 'Preencha o nome completo'; end if;
   if v_cpf <> '' and length(v_cpf) <> 11 then raise exception 'CPF inválido'; end if;
+  if v_uf <> '' and v_uf not in ('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO') then
+    raise exception 'Estado inválido';
+  end if;
   for k in select key from jsonb_each(e.campos) where coalesce((value->>'ex')::boolean,false) and coalesce((value->>'ob')::boolean,false) loop
     if trim(coalesce(p->>k,'')) = '' then raise exception 'Campo obrigatório não preenchido: %', k; end if;
   end loop;
@@ -120,10 +128,11 @@ begin
     v_face := p->'face';
   end if;
   begin
-    insert into ck_participantes(ev, cod, nome, cpf, email, cargo, empresa, setor, idade, origem, lgpd, face)
+    insert into ck_participantes(ev, cod, nome, cpf, email, cargo, empresa, setor, cidade, uf, idade, origem, lgpd, face)
     values (e.id, ck_codigo(), v_nome, v_cpf,
             left(trim(coalesce(p->>'email','')),160), left(trim(coalesce(p->>'cargo','')),80),
             left(trim(coalesce(p->>'empresa','')),120), left(trim(coalesce(p->>'setor','')),80),
+            left(trim(coalesce(p->>'cidade','')),80), v_uf,
             left(trim(coalesce(p->>'idade','')),20), p_origem,
             jsonb_build_object('priv', ck_now_ms(), 'bio', case when v_face is not null then ck_now_ms() end), v_face)
     returning * into r;
@@ -147,6 +156,12 @@ begin
   if e.pin is distinct from trim(coalesce(p_pin,'')) then raise exception 'PIN incorreto'; end if;
   return e;
 end $$;
+
+-- ---------- colunas acrescentadas depois (bancos antigos) ----------
+alter table public.ck_participantes add column if not exists cidade text not null default '';
+alter table public.ck_participantes add column if not exists uf     text not null default '';
+alter table public.ck_eventos add column if not exists ci_seq  int     not null default 0;    -- último número de chegada usado
+alter table public.ck_eventos add column if not exists num_etq boolean not null default true; -- número de chegada na etiqueta
 
 -- ---------- sincronização por mudanças (recepção e admin) ----------
 -- cada linha guarda quando mudou pela última vez (ms)
@@ -186,7 +201,8 @@ create trigger ck_marcar_removido after delete on public.ck_participantes
 -- linha enxuta para a recepção: sem e-mail, idade, LGPD nem o vetor do rosto
 create or replace function public.ck_enxuto(p public.ck_participantes) returns jsonb language sql immutable
 as $$ select jsonb_build_object('id', p.id, 'cod', p.cod, 'nome', p.nome, 'cpf', p.cpf, 'cargo', p.cargo,
-                                'empresa', p.empresa, 'setor', p.setor, 'ci', p.ci, 'f', p.face is not null) $$;
+                                'empresa', p.empresa, 'setor', p.setor, 'cidade', p.cidade, 'uf', p.uf,
+                                'ci', p.ci, 'f', p.face is not null) $$;
 
 -- linha do admin: tudo, mas o rosto vira só sim/não
 create or replace function public.ck_linha_adm(p public.ck_participantes) returns jsonb language sql immutable
@@ -284,14 +300,17 @@ end $$;
 create or replace function public.ck_rec_checkin(p_slug text, p_pin text, p_id uuid, p_modo text, p_por text) returns jsonb
 language plpgsql security definer set search_path = public
 as $$
-declare e ck_eventos; r ck_participantes; v_por text := left(coalesce(nullif(trim(p_por),''),'Recepção'),60);
+declare e ck_eventos; r ck_participantes; v_n int; v_por text := left(coalesce(nullif(trim(p_por),''),'Recepção'),60);
 begin
   e := ck_rec_evento(p_slug, p_pin);
   if p_modo not in ('nome','qr','facial','balcao') then raise exception 'Modo de check-in inválido'; end if;
   update ck_participantes set ci = jsonb_build_object('ts', ck_now_ms(), 'modo', p_modo, 'por', v_por)
    where id = p_id and ev = e.id and ci is null returning * into r;
   if found then
-    insert into ck_logs(ev, quem, acao) values (e.id, v_por, 'Check-in de ' || r.nome || ' (' || ck_modo_nome(p_modo) || ')');
+    -- a linha do evento fica travada até o fim da transação: um número por vez
+    update ck_eventos set ci_seq = ci_seq + 1 where id = e.id returning ci_seq into v_n;
+    update ck_participantes set ci = ci || jsonb_build_object('n', v_n) where id = r.id returning * into r;
+    insert into ck_logs(ev, quem, acao) values (e.id, v_por, 'Check-in de ' || r.nome || ' (' || ck_modo_nome(p_modo) || ') · nº ' || v_n);
     return jsonb_build_object('p', ck_enxuto(r), 'ja', false);
   end if;
   select * into r from ck_participantes where id = p_id and ev = e.id;
@@ -342,6 +361,7 @@ declare
   v_slug text := coalesce(p_ev->>'slug','');
   v_etq  text := coalesce(p_ev->>'etq','90x50');
   v_ret  int  := coalesce((p_ev->>'ret')::int, 30);
+  v_num  boolean := coalesce((p_ev->>'num_etq')::boolean, true);
 begin
   perform ck_adm_check();
   if v_nome = '' then raise exception 'Dê um nome ao evento'; end if;
@@ -353,15 +373,15 @@ begin
   end if;
   if v_id is not null and exists(select 1 from ck_eventos where id = v_id) then
     update ck_eventos set nome = v_nome, data = coalesce(p_ev->>'data',''), "local" = left(coalesce(p_ev->>'local',''),160),
-           campos = coalesce(p_ev->'campos', campos), modos = coalesce(p_ev->'modos', modos), etq = v_etq, ret = v_ret, pin = v_pin
+           campos = coalesce(p_ev->'campos', campos), modos = coalesce(p_ev->'modos', modos), etq = v_etq, ret = v_ret, pin = v_pin, num_etq = v_num
      where id = v_id returning * into e;
     insert into ck_logs(ev, quem, acao) values (e.id, ck_quem(), 'Evento alterado');
   else
     if v_slug !~ '^[a-z0-9-]{3,60}$' then v_slug := 'evento-' || substr(md5(random()::text),1,6); end if;
     while exists(select 1 from ck_eventos where slug = v_slug) loop v_slug := v_slug || '-' || substr(md5(random()::text),1,3); end loop;
-    insert into ck_eventos(slug, nome, data, "local", campos, modos, etq, ret, pin)
+    insert into ck_eventos(slug, nome, data, "local", campos, modos, etq, ret, pin, num_etq)
     values (v_slug, v_nome, coalesce(p_ev->>'data',''), left(coalesce(p_ev->>'local',''),160),
-            coalesce(p_ev->'campos', '{"nome":{"ex":true,"ob":true,"et":true}}'::jsonb), p_ev->'modos', v_etq, v_ret, v_pin)
+            coalesce(p_ev->'campos', '{"nome":{"ex":true,"ob":true,"et":true}}'::jsonb), p_ev->'modos', v_etq, v_ret, v_pin, v_num)
     returning * into e;
     insert into ck_logs(ev, quem, acao) values (e.id, ck_quem(), 'Evento criado: ' || e.nome);
   end if;
@@ -473,3 +493,16 @@ begin
   end loop;
   insert into public.ck_logs(ev, quem, acao) values (e_id, 'Sistema', 'Dados de exemplo criados');
 end $$;
+
+-- check-ins que já existiam ganham número pela ordem em que aconteceram
+with base as (
+  select ev, max((ci->>'n')::int) m from public.ck_participantes where ci ? 'n' group by ev
+), falta as (
+  select p.id, p.ev, row_number() over (partition by p.ev order by (p.ci->>'ts')::bigint, p.id) rn
+    from public.ck_participantes p where p.ci is not null and not (p.ci ? 'n')
+)
+update public.ck_participantes p set ci = p.ci || jsonb_build_object('n', f.rn + coalesce(b.m, 0))
+  from falta f left join base b on b.ev = f.ev
+ where p.id = f.id;
+update public.ck_eventos e
+   set ci_seq = greatest(e.ci_seq, coalesce((select max((ci->>'n')::int) from public.ck_participantes where ev = e.id), 0));
