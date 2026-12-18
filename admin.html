@@ -182,6 +182,7 @@ td .btn{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
             <button class="btn sm" id="rep-imp" type="button">Importar lista</button>
             <button class="btn sm" id="rep-csv" type="button">Exportar lista (Excel)</button>
             <button class="btn sm" id="rep-pdf" type="button">Imprimir / PDF</button>
+            <button class="btn hot sm" id="rep-full" type="button">Relatório completo (PDF)</button>
           </div>
           <div class="resumo">
             <div class="rep-bar"><label>Resumo por <select id="g-por"></select></label><button class="btn sm" id="g-csv" type="button">Exportar resumo (Excel)</button></div>
@@ -499,6 +500,7 @@ $('#g-csv').addEventListener('click', () => { const r = filtrar(), {nome, linhas
   ls.push(so ? ['Total', P, '100%'] : ['Total', r.length, P, pct(P, r.length)]);
   CK.baixar(`resumo-${CK.slug(nome)}-${CK.slug(ev.nome)}.csv`, csvDe(cab, ls), 'text/csv;charset=utf-8');
   CK.store.registrar(ev.id, QUEM, `Resumo por ${nome.toLowerCase()} exportado`).catch(()=>{}); });
+$('#rep-full').addEventListener('click', () => { if(ev && ev.id) window.open('relatorio.html?e=' + encodeURIComponent(ev.id), '_blank'); });
 $('#rep-pdf').addEventListener('click', () => { const r = filtrar(), cs = COLS.filter(c => ['Nome','Empresa','Cargo','Setor','Status','Check-in','Modo'].includes(c[0]));
   CK.imprimir(`<div class="prt"><h1>${esc(ev.nome)}</h1><p>${esc([CK.dataBR(ev.data), ev.local].filter(Boolean).join(' · '))} · ${r.length} participantes · ${r.filter(x => x.ci).length} presentes · gerado em ${CK.dataHora(Date.now())}</p><table><thead><tr>${cs.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cs.map(c => `<td>${esc(c[1](x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, '@page{size:A4;margin:12mm}', 'print-report');
   CK.store.registrar(ev.id, QUEM, 'Relatório impresso').catch(()=>{}); });

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F3D3E">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<title>Relatório de presença · Tô na Lista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Relatório de presença no visual do painel. Na tela: folhas A4 para conferir. Na impressão: PDF. */
+@page { size: A4; margin: 12mm 12mm 14mm 12mm;
+  @bottom-left { content: "Tô na Lista · tonalista.events · relatório para uso do organizador (LGPD)"; font: 7.5pt Inter, sans-serif; color: #94A3B8; }
+  @bottom-right { content: "página " counter(page) " de " counter(pages); font: 7.5pt Inter, sans-serif; color: #94A3B8; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #10201F; font-size: 9.5pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+b { font-weight: 600; }
+[hidden] { display: none !important; }
+
+/* barra de ações (só na tela) */
+.acoes { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 20px; background: #0F3D3E; color: #C9DCDA; font-size: 13px; }
+.acoes img { height: 26px; margin-right: 6px; }
+.acoes .dica { flex: 1 1 260px; }
+.acoes .dica b { color: #fff; }
+.bt { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: none; background: #154B4C; color: #fff; }
+.bt.hot { background: #F97316; color: #0A2E2F; }
+.bt:hover { filter: brightness(1.08); }
+.aviso { max-width: 640px; margin: 60px auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 14px; font-size: 15px; background: #fff; }
+
+@media screen {
+  body { background: #E8EDEC; }
+  .pag { width: 210mm; min-height: 297mm; margin: 18px auto; padding: 12mm; background: #fff; border-radius: 6px; box-shadow: 0 2px 12px rgba(15,61,62,.12); }
+}
+@media print {
+  .acoes, .aviso { display: none !important; }
+  .pag { break-after: page; }
+  .pag:last-child { break-after: auto; }
+}
+
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #0F3D3E; color: #fff; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+.topo img { display: block; width: 150px; height: auto; }
+.topo.fino { padding: 9px 16px; margin-bottom: 12px; }
+.topo.fino img { width: 110px; }
+.topo-dir { text-align: right; display: grid; gap: 1px; }
+.topo-dir b { font-size: 10.5pt; }
+.topo-dir span { font-size: 8.5pt; color: #B8CFCD; }
+.titulo { padding: 2px 2px 12px; }
+.sobre { font-size: 8pt; text-transform: uppercase; letter-spacing: .08em; color: #C2410C; font-weight: 700; }
+h1 { font-size: 20pt; line-height: 1.15; margin: 2px 0 4px; letter-spacing: -.01em; }
+.meta { color: #475569; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.kpi { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; display: grid; gap: 1px; align-content: start; }
+.kpi span { font-size: 8.5pt; color: #475569; font-weight: 600; }
+.kpi b { font-size: 24pt; line-height: 1.05; font-weight: 700; letter-spacing: -.02em; }
+.kpi em { font-style: normal; font-size: 8pt; color: #475569; }
+.kpi.hot { background: #F97316; border-color: #F97316; color: #0A2E2F; }
+.kpi.hot span, .kpi.hot em { color: #431407; }
+.linha-tempo { display: grid; grid-template-columns: repeat(5, 1fr); background: #F4F7F6; border-radius: 12px; margin-bottom: 10px; }
+.linha-tempo div { padding: 8px 12px; display: grid; border-left: 1px solid #E2E8F0; }
+.linha-tempo div:first-child { border-left: 0; }
+.linha-tempo span { font-size: 7.5pt; color: #475569; }
+.linha-tempo b { font-size: 12.5pt; }
+
+.card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 11px 14px; margin-bottom: 9px; break-inside: avoid; background: #fff; }
+.card h2 { font-size: 11pt; margin: 0; }
+.sub { color: #475569; font-size: 8.5pt; margin: 2px 0 8px; }
+.sub.intro { margin: 0 0 10px; }
+.nota { color: #475569; font-size: 8.5pt; margin: 8px 0 0; }
+.card ul { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 5px; }
+.card li::marker { color: #F97316; }
+.grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; align-items: start; }
+
+.bar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 4px 0; }
+.bar-rot { display: grid; line-height: 1.2; }
+.bar-rot small { color: #475569; font-size: 7.5pt; }
+.bar-area { display: flex; align-items: center; gap: 6px; }
+.bar-area svg { display: block; }
+.bar-val { font-weight: 600; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.tb { width: 100%; border-collapse: collapse; font-size: 8pt; line-height: 1.35; }
+.tb th { text-align: left; font-size: 7.5pt; color: #475569; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 5px 6px; border-bottom: 1.5px solid #CBD5E1; }
+.tb td { padding: 2.4px 6px; border-bottom: 1px solid #EEF2F5; vertical-align: top; }
+.tb .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb.lista thead { display: table-header-group; }
+.tb.lista tr { break-inside: avoid; }
+.tb.lista tbody tr:nth-child(even) td { background: #F8FAFB; }
+.tb.mini td { padding: 2px 6px; }
+.tb.aus tbody tr:first-child td { border-top: 1.5px solid #CBD5E1; }
+.aus-bloco { margin-bottom: 9px; }
+.aus-bloco h3 { font-size: 10.5pt; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
+.cont { background: #FFEDD5; color: #9A3412; border-radius: 99px; font-size: 8pt; padding: 1px 8px; }
+.vazio { color: #475569; padding: 18px 0; }
+</style>
+</head>
+<body>
+<div class="acoes">
+  <img src="assets/logo/logo-branco.svg" alt="Tô na Lista">
+  <span class="dica" id="dica">Carregando o relatório...</span>
+  <a class="bt" href="admin.html">Voltar ao painel</a>
+  <button class="bt hot" id="b-pdf" type="button" disabled>Salvar em PDF</button>
+</div>
+<div class="aviso" id="aviso" hidden></div>
+<div id="rel"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="assets/core.js"></script>
+<script>
+const $ = s => document.querySelector(s), E = CK.esc;
+const LAR = '#F97316', TRACK = '#E9EEF2', GRID = '#E2E8F0', INK = '#10201F', MUT = '#475569', SOFT = '#94A3B8';
+const hm = ts => new Date(ts).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+const num = n => n.toLocaleString('pt-BR');
+const PREF = 'Acompanhante de ';
+const ROT = {cargo: 'Cargo', setor: 'Setor', empresa: 'Empresa', cidade: 'Cidade', uf: 'Estado', idade: 'Faixa etária'};
+
+function aviso(html){ $('#aviso').innerHTML = html; $('#aviso').hidden = false; $('#dica').textContent = ''; }
+
+/* ---------- peças de desenho ---------- */
+function barras(linhas, fmt, largura, mx){
+  mx = mx || Math.max(1, ...linhas.map(l => l.t ?? l.v));
+  return linhas.map(l => { const wv = largura * l.v / mx, wt = largura * (l.t ?? l.v) / mx;
+    return `<div class="bar"><div class="bar-rot">${l.rot}</div><div class="bar-area"><svg width="${largura}" height="14" viewBox="0 0 ${largura} 14">`
+      + (l.t != null ? `<rect x="0" y="1" width="${wt.toFixed(1)}" height="12" rx="4" fill="${TRACK}"/>` : '')
+      + (l.v ? `<path d="M0,1 H${Math.max(wv - 4, 0).toFixed(1)} Q${wv.toFixed(1)},1 ${wv.toFixed(1)},5 V9 Q${wv.toFixed(1)},13 ${Math.max(wv - 4, 0).toFixed(1)},13 H0 Z" fill="${LAR}"/>` : '')
+      + `</svg><span class="bar-val">${fmt(l)}</span></div></div>`; }).join('');
+}
+function grafico(ts, meio){
+  const W = 688, H = 250, L = 34, R = 12, T = 26, B = 34, pw = W - L - R, ph = H - T - B;
+  const span = ts[ts.length - 1] - ts[0];
+  const passo = (span <= 3600e3 ? 5 : span <= 4 * 3600e3 ? 15 : span <= 8 * 3600e3 ? 30 : 60) * 60e3;
+  const ini = Math.floor(ts[0] / passo) * passo, fim = Math.floor(ts[ts.length - 1] / passo) * passo + passo;
+  const nb = Math.round((fim - ini) / passo), cont = new Array(nb).fill(0);
+  ts.forEach(t => cont[Math.min(nb - 1, Math.floor((t - ini) / passo))]++);
+  const mx = Math.max(...cont), stepY = mx <= 10 ? 2 : mx <= 25 ? 5 : mx <= 60 ? 10 : mx <= 150 ? 25 : 50, top = Math.ceil((mx + 1) / stepY) * stepY;
+  const y = v => T + ph * (1 - v / top), slot = pw / nb, bw = Math.min(24, slot * .62), cada = Math.ceil(nb / 14);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter" role="img" aria-label="Check-ins ao longo do tempo">`;
+  for(let v = 0; v <= top; v += stepY) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}"/><text x="${L - 8}" y="${y(v) + 3.5}" font-size="10" fill="${MUT}" text-anchor="end">${v}</text>`;
+  cont.forEach((c, i) => { const cx = L + slot * (i + .5);
+    if(c){ const yy = y(c), r = Math.min(4, T + ph - yy), a = cx - bw / 2, b = cx + bw / 2;
+      s += `<path d="M${a},${T + ph} V${yy + r} Q${a},${yy} ${a + r},${yy} H${b - r} Q${b},${yy} ${b},${yy + r} V${T + ph} Z" fill="${LAR}"/>`;
+      if(nb <= 24 || c === mx) s += `<text x="${cx}" y="${yy - 6}" font-size="11" font-weight="600" fill="${INK}" text-anchor="middle">${c}</text>`; }
+    if(i % cada === 0) s += `<text x="${cx}" y="${T + ph + 16}" font-size="10" fill="${MUT}" text-anchor="middle">${hm(ini + i * passo)}</text>`; });
+  s += `<line x1="${L}" x2="${W - R}" y1="${T + ph}" y2="${T + ph}" stroke="${SOFT}"/>`;
+  const xm = L + pw * (meio - ini) / (fim - ini), ladoEsq = xm > L + pw * .62;
+  s += `<line x1="${xm}" x2="${xm}" y1="${T - 8}" y2="${T + ph}" stroke="${MUT}" stroke-width="1.5" stroke-dasharray="6 4"/>`
+     + `<text x="${ladoEsq ? xm - 6 : xm + 6}" y="${T - 4}" font-size="10.5" fill="${MUT}" text-anchor="${ladoEsq ? 'end' : 'start'}">metade dos presentes até ${hm(meio)}</text>`
+     + `<text x="${L + pw / 2}" y="${H - 2}" font-size="10" fill="${SOFT}" text-anchor="middle">horário de início de cada faixa de ${passo / 60e3} minutos</text></svg>`;
+  const pico = cont.indexOf(mx);
+  return {svg: s, passo, picoIni: ini + pico * passo, picoN: mx};
+}
+function tabela3(itens, rotulo){
+  const n3 = Math.ceil(itens.length / 3);
+  return '<div class="tres">' + [0, 1, 2].map(k => { const parte = itens.slice(k * n3, (k + 1) * n3); if(!parte.length) return '<div></div>';
+    return `<table class="tb mini"><thead><tr><th>${E(rotulo)}</th><th class="num">Presentes</th></tr></thead><tbody>${parte.map(g => `<tr><td>${E(g.k)}</td><td class="num">${g.v} de ${g.t}</td></tr>`).join('')}</tbody></table>`; }).join('') + '</div>';
+}
+
+/* ---------- montagem ---------- */
+function montar(ev, P, logs){
+  const nomeEv = ev.nome || 'Evento', quando = [ev.data ? new Date(ev.data + 'T12:00').toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'}) : '', ev.local].filter(Boolean).join(' · ');
+  document.title = `Relatório de presença - ${nomeEv}`;
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const porNome = new Map(P.map(p => [norm(p.nome), p]));
+  // acompanhantes: convenção da importação ("Acompanhante de Fulano" na empresa ou no nome)
+  const hostDe = p => (p.empresa || '').startsWith(PREF) ? p.empresa.slice(PREF.length) : (p.nome || '').startsWith(PREF) ? p.nome.slice(PREF.length) : '';
+  P.forEach(p => { p._host = hostDe(p); p._semNome = (p.nome || '').startsWith(PREF); });
+  const vinculo = p => p._semNome ? 'Nome não informado na lista' : p._host ? PREF + p._host : (p.empresa || '—');
+  const empGrupo = p => { if(!p._host) return p.empresa || ''; const h = porNome.get(norm(p._host)); return h && !h._host ? (h.empresa || '') : ''; };
+
+  const pres = P.filter(p => p.ci).sort((a, b) => (a.ci.n || 0) - (b.ci.n || 0) || a.ci.ts - b.ci.ts);
+  const pre = P.filter(p => p.origem !== 'balcao'), preP = pre.filter(p => p.ci), naHora = P.filter(p => p.origem === 'balcao');
+  const aus = pre.filter(p => !p.ci);
+  const ts = pres.map(p => p.ci.ts).sort((a, b) => a - b);
+  const q = f => ts[Math.max(0, Math.ceil(f * ts.length) - 1)];
+  const gerado = new Date().toLocaleDateString('pt-BR');
+  const topo = (t, s, fino) => `<header class="topo${fino ? ' fino' : ''}"><img src="assets/logo/logo-branco.svg" alt="Tô na Lista"><div class="topo-dir"><b>${E(t)}</b><span>${E(s)}</span></div></header>`;
+
+  // campos de agrupamento que têm dados
+  const campos = ['cargo', 'setor', 'empresa', 'cidade', 'uf', 'idade'].map(k => {
+    const val = p => k === 'empresa' ? empGrupo(p) : (p[k] || '');
+    const m = new Map(); let vazio = {v: 0, t: 0};
+    P.forEach(p => { const v = String(val(p)).trim(); const g = v ? (m.get(v) || m.set(v, {k: v, v: 0, t: 0}).get(v)) : vazio; g.t++; if(p.ci) g.v++; });
+    const itens = [...m.values()].sort((a, b) => b.t - a.t || b.v - a.v || a.k.localeCompare(b.k, 'pt-BR'));
+    if(vazio.t && itens.length) itens.push({k: 'Não informado', ...vazio, cinza: true});
+    return {k, rot: ROT[k], itens, n: m.size};
+  }).filter(c => c.n >= 2 || (c.n === 1 && c.itens.length > 1));
+  const principal = campos.find(c => c.n <= 8 && ['cargo', 'setor'].includes(c.k)) || campos.find(c => c.n <= 8);
+
+  // pico de 5 minutos
+  let pico = {n: 0, t: 0}; for(let i = 0, j = 0; i < ts.length; i++){ while(ts[i] - ts[j] >= 300e3) j++; if(i - j + 1 > pico.n) pico = {n: i - j + 1, t: ts[j]}; }
+  // acompanhantes
+  const acp = pre.filter(p => p._host), tit = pre.filter(p => !p._host);
+  let junto = 0, ambos = 0; acp.forEach(p => { const h = porNome.get(norm(p._host)); if(p.ci && h && h.ci){ ambos++; if(Math.abs(p.ci.ts - h.ci.ts) <= 180e3) junto++; } });
+  // recepção, origem, modo
+  const conta = f => { const m = new Map(); pres.forEach(p => { const k = f(p); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const rec = conta(p => p.ci.por || 'Recepção'), modos = conta(p => CK.MODO[p.ci.modo] || p.ci.modo);
+  const origens = ['pre', 'lista', 'balcao'].map(o => ({o, t: P.filter(p => (p.origem || 'pre') === o).length, v: P.filter(p => (p.origem || 'pre') === o && p.ci).length})).filter(x => x.t);
+  // histórico
+  const desfeitos = logs.filter(l => /^Check-in desfeito/.test(l.acao || '')), sorteios = logs.filter(l => /^Sorteio/.test(l.acao || '')).sort((a, b) => a.ts - b.ts);
+
+  const fmtPct = l => pct(l.v, l.t);
+  const bloco = c => c.n <= 8
+    ? barras(c.itens.map(g => ({rot: `${E(g.k)}<small>${g.v} de ${g.t}</small>`, v: g.v, t: g.t})), fmtPct, 170)
+    : tabela3(c.itens.length > 45 ? [...c.itens.slice(0, 44), c.itens.slice(44).reduce((a, g) => ({k: `Outros (${c.itens.length - 44})`, v: a.v + g.v, t: a.t + g.t}), {v: 0, t: 0})] : c.itens, c.rot);
+
+  let h = '';
+  // ----- página 1: resumo -----
+  const graf = ts.length ? grafico(ts, q(.5)) : null;
+  const dest = [];
+  if(pre.length) dest.push(`<b>${preP.length} das ${num(pre.length)} pessoas inscritas</b> compareceram (${pct(preP.length, pre.length)})${naHora.length ? `, mais <b>${naHora.length} ${naHora.length > 1 ? 'cadastros feitos' : 'cadastro feito'} na hora</b>, totalizando <b>${pres.length} presentes</b>` : ''}.`);
+  if(principal){ const it = principal.itens.filter(g => !g.cinza && g.t); const melhor = it.slice().sort((a, b) => b.v / b.t - a.v / a.t || b.t - a.t)[0];
+    if(melhor) dest.push(`Maior comparecimento por ${principal.rot.toLowerCase()}: <b>${E(melhor.k)}</b>, com <b>${melhor.v} de ${melhor.t}</b> (${pct(melhor.v, melhor.t)}).`); }
+  if(pico.n > 1) dest.push(`O pico foi entre <b>${hm(pico.t)} e ${hm(pico.t + 300e3)}</b>: <b>${pico.n} check-ins em 5 minutos</b>, em média um a cada ${Math.round(300 / pico.n)} segundos.`);
+  if(ts.length) dest.push(`Metade dos presentes chegou até <b>${hm(q(.5))}</b>; 90% até <b>${hm(q(.9))}</b>. O último check-in foi às ${hm(ts[ts.length - 1])}.`);
+  if(ambos) dest.push(`Dos acompanhantes que vieram com o convidado, <b>${junto} de ${ambos}</b> fizeram o check-in junto (até 3 minutos de diferença).`);
+
+  h += `<section class="pag">${topo('Relatório de presença', 'gerado em ' + gerado)}
+    <div class="titulo"><div class="sobre">Evento</div><h1>${E(nomeEv)}</h1><div class="meta">${E(quando)}${quando ? ' · ' : ''}check-in por ${E(modos.map(m => m[0].toLowerCase()).join(', ') || 'recepção')}</div></div>
+    <div class="kpis">
+      <div class="kpi hot"><span>Presentes</span><b>${num(pres.length)}</b><em>${naHora.length ? `${preP.length} inscritos + ${naHora.length} na hora` : 'check-ins feitos'}</em></div>
+      <div class="kpi"><span>Comparecimento</span><b>${pct(preP.length, pre.length)}</b><em>${preP.length} de ${num(pre.length)} inscritos</em></div>
+      <div class="kpi"><span>Não compareceram</span><b>${num(aus.length)}</b><em>${aus.length ? 'lista completa no fim' : 'todos vieram'}</em></div>
+      <div class="kpi"><span>Pico de chegada</span><b>${pico.n}</b><em>${pico.n ? `em 5 min, a partir das ${hm(pico.t)}` : 'sem check-ins'}</em></div>
+    </div>`;
+  if(ts.length) h += `<div class="linha-tempo"><div><span>Primeiro check-in</span><b>${hm(ts[0])}</b></div><div><span>25% dos presentes</span><b>${hm(q(.25))}</b></div><div><span>Metade dos presentes</span><b>${hm(q(.5))}</b></div><div><span>90% dos presentes</span><b>${hm(q(.9))}</b></div><div><span>Último check-in</span><b>${hm(ts[ts.length - 1])}</b></div></div>
+    <div class="card"><h2>Chegadas ao longo do evento</h2><p class="sub">Check-ins a cada ${graf.passo / 60e3} minutos. A faixa mais movimentada foi a das ${hm(graf.picoIni)}, com ${graf.picoN} chegadas.</p>${graf.svg}</div>`;
+  else h += `<div class="card"><h2>Chegadas ao longo do evento</h2><p class="vazio">Ainda não há check-ins neste evento.</p></div>`;
+  if(dest.length) h += `<div class="card"><h2>Destaques</h2><ul>${dest.map(d => `<li>${d}</li>`).join('')}</ul></div>`;
+  h += `</section>`;
+
+  // ----- página 2: quem veio -----
+  let p2 = '';
+  const pequenos = [];
+  if(principal) pequenos.push(`<div class="card"><h2>Presença por ${principal.rot.toLowerCase()}</h2><p class="sub">Barra laranja: presentes. Trilho cinza: total.</p>${bloco(principal)}</div>`);
+  if(acp.length) pequenos.push(`<div class="card"><h2>Convidados e acompanhantes</h2><p class="sub">Acompanhantes ligados ao convidado na lista.</p>${barras([{rot: `Convidados<small>${tit.filter(p => p.ci).length} de ${tit.length}</small>`, v: tit.filter(p => p.ci).length, t: tit.length}, {rot: `Acompanhantes<small>${acp.filter(p => p.ci).length} de ${acp.length}</small>`, v: acp.filter(p => p.ci).length, t: acp.length}], fmtPct, 170)}${ambos ? `<p class="nota">${junto} de ${ambos} acompanhantes fizeram o check-in junto com o convidado (até 3 minutos de diferença).</p>` : ''}</div>`);
+  else if(origens.length > 1) pequenos.push(`<div class="card"><h2>Origem dos participantes</h2><p class="sub">Como cada pessoa entrou na lista.</p>${barras(origens.map(x => ({rot: `${E(CK.ORIGEM[x.o])}<small>${x.v} de ${x.t}</small>`, v: x.v, t: x.t})), fmtPct, 170)}</div>`);
+  for(let i = 0; i < pequenos.length; i += 2) p2 += pequenos.length - i > 1 ? `<div class="grade2">${pequenos[i]}${pequenos[i + 1]}</div>` : pequenos[i];
+  campos.filter(c => c !== principal).forEach(c => {
+    const sub = c.k === 'empresa' && acp.length ? 'Convidados e acompanhantes, somados na empresa do convidado.' : (c.n <= 8 ? 'Barra laranja: presentes. Trilho cinza: total.' : 'Presentes e total de cada grupo.');
+    p2 += `<div class="card"><h2>Presença por ${c.rot.toLowerCase()}</h2><p class="sub">${sub}</p>${c.n <= 8 ? `<div class="tres">${[0, 1, 2].map(k => `<div>${barras(c.itens.slice(k * 3, k * 3 + 3).map(g => ({rot: `${E(g.k)}<small>${g.v} de ${g.t}</small>`, v: g.v, t: g.t})), fmtPct, 70, Math.max(...c.itens.map(g => g.t)))}</div>`).join('')}</div>` : bloco(c)}</div>`;
+  });
+  const oc = [];
+  if(modos.length) oc.push(modos.map(m => `<b>${m[1]}</b> por ${E(m[0].toLowerCase())}`).join(', ') + '.');
+  if(naHora.length) oc.push(`<b>${naHora.length}</b> ${naHora.length > 1 ? 'pessoas cadastradas' : 'pessoa cadastrada'} na hora: ${naHora.slice(0, 6).map(p => E(p.nome) + (p.ci ? ' (' + hm(p.ci.ts) + ')' : '')).join(', ')}${naHora.length > 6 ? '...' : ''}.`);
+  if(desfeitos.length) oc.push(`<b>${desfeitos.length}</b> ${desfeitos.length > 1 ? 'check-ins desfeitos' : 'check-in desfeito'} pela recepção (correção de pessoa errada).`);
+  sorteios.slice(0, 5).forEach(l => oc.push(`<b>Sorteio</b> às ${hm(l.ts)}: ${E(l.acao.replace(/^Sorteio\s*/, '').replace(/^por /, 'por '))}.`));
+  const recCard = rec.length ? `<div class="card"><h2>Recepção</h2><p class="sub">Check-ins feitos por cada recepcionista.</p>${barras(rec.map(r => ({rot: E(r[0]), v: r[1]})), l => String(l.v), 170)}</div>` : '';
+  const ocCard = oc.length ? `<div class="card"><h2>Ocorrências</h2><ul>${oc.map(o => `<li>${o}</li>`).join('')}</ul>${logs.length >= 200 ? '<p class="nota">Com base nos últimos 200 registros do histórico.</p>' : ''}</div>` : '';
+  p2 += recCard && ocCard ? `<div class="grade2">${recCard}${ocCard}</div>` : recCard + ocCard;
+  if(p2) h += `<section class="pag">${topo(nomeEv, CK.dataBR(ev.data) || '', true)}${p2}</section>`;
+
+  // ----- lista de presença -----
+  const temCargo = P.some(p => p.cargo), temEmp = P.some(p => p.empresa);
+  if(pres.length) h += `<section class="pag">${topo('Lista de presença', `${pres.length} pessoas, por ordem de chegada`, true)}
+    <p class="sub intro">O nº é a ordem de chegada.${desfeitos.length ? ' Números que não aparecem são de check-ins desfeitos pela recepção.' : ''}</p>
+    <table class="tb lista"><colgroup><col style="width:6%"><col style="width:8%"><col style="width:${temEmp && temCargo ? 32 : 46}%">${temEmp ? `<col style="width:${temCargo ? 34 : 40}%">` : ''}${temCargo ? '<col>' : ''}</colgroup><thead><tr><th class="num">Nº</th><th class="num">Hora</th><th>Nome</th>${temEmp ? '<th>Empresa ou acompanhante de</th>' : ''}${temCargo ? '<th>Cargo</th>' : ''}</tr></thead><tbody>
+    ${pres.map(p => `<tr><td class="num">${p.ci.n || ''}</td><td class="num">${hm(p.ci.ts)}</td><td><b>${E(p.nome)}</b></td>${temEmp ? `<td>${E(vinculo(p))}</td>` : ''}${temCargo ? `<td>${E(p.cargo || (p.origem === 'balcao' ? 'Cadastro na hora' : '—'))}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
+
+  // ----- quem não compareceu (por último) -----
+  if(aus.length){
+    const grp = principal && principal.n <= 12 ? principal.k : null;
+    const ordem = p => norm(p._host || p.nome) + (p._host ? '~' + norm(p.nome) : '');
+    const grupos = new Map();
+    if(grp){ principal.itens.forEach(g => grupos.set(g.cinza ? '' : g.k, [])); aus.forEach(p => { const k = String(p[grp] || '').trim(); (grupos.get(k) || grupos.set(k, []).get(k)).push(p); }); }
+    else grupos.set('', aus);
+    let blocos = '';
+    grupos.forEach((ps, k) => { if(!ps.length) return; ps.sort((a, b) => ordem(a).localeCompare(ordem(b)));
+      blocos += `<div class="aus-bloco">${grp ? `<h3>${E(k || 'Não informado')} <span class="cont">${ps.length}</span></h3>` : ''}<table class="tb lista aus"><colgroup><col style="width:44%"><col></colgroup><tbody>${ps.map(p => `<tr><td><b>${E(p.nome)}</b></td><td>${E(vinculo(p))}</td></tr>`).join('')}</tbody></table></div>`; });
+    h += `<section class="pag">${topo('Não compareceram', `${aus.length} ${aus.length > 1 ? 'pessoas inscritas' : 'pessoa inscrita'}${grp ? ', por ' + principal.rot.toLowerCase() : ''}`, true)}
+      <p class="sub intro">Pessoas inscritas que não fizeram check-in na recepção. Ao lado do nome: empresa ou de quem é acompanhante.</p>${blocos}</section>`;
+  }
+  $('#rel').innerHTML = h;
+}
+
+(async () => {
+  try {
+    let quem = 'Admin';
+    if(CK.store.modo === 'supabase'){ const s = await CK.store.admSessao(); if(!s) return aviso('Entre no painel do organizador para gerar o relatório. <a href="admin.html">Ir para o painel</a>'); quem = s.email || quem; }
+    const id = CK.param('e'), evs = await CK.store.eventos(), ev = evs.find(x => x.id === id || x.slug === id);
+    if(!ev) return aviso('Evento não encontrado. Abra o relatório pelo painel, em Relatórios. <a href="admin.html">Ir para o painel</a>');
+    const [P, logs] = await Promise.all([CK.store.participantes(ev.id), CK.store.logs(ev.id).catch(() => [])]);
+    montar(ev, P.map(p => ({...p})), logs || []);
+    $('#dica').innerHTML = 'No Chrome, escolha <b>Salvar como PDF</b> e desmarque <b>Cabeçalhos e rodapés</b>.';
+    $('#b-pdf').disabled = false;
+    $('#b-pdf').addEventListener('click', () => { window.print(); CK.store.registrar(ev.id, quem, 'Relatório completo gerado (PDF)').catch(() => {}); });
+  } catch(x){ aviso('Não foi possível gerar o relatório: ' + E(x.message || x)); }
+})();
+</script>
+</body>
+</html>

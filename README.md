@@ -16,6 +16,7 @@ Sistema web de check-in e credenciamento para eventos: cadastro público, recep�
 | `recepcao.html?e=<evento>` | Recepcionista | PIN do evento + nome |
 | `admin.html` | Organizador | E-mail e senha (a primeira conta criada vira administradora) |
 | `telao.html` | Telão de LED do sorteio | Aberta pelo admin (Sorteio › Telão de LED), no mesmo computador |
+| `relatorio.html` | Organizador | Relatório completo de presença no visual do painel, pronto para salvar em PDF (aberto pelo botão em Relatórios) |
 | `index.html` | Público | Tela "em construção" com link para o painel |
 | `testes.html` | Testes | Lista os eventos de exemplo com os 3 links (não aparece em buscadores) |
 
@@ -38,6 +39,7 @@ testes.html       página de testes
 cadastro.html     inscrição do participante (+ selfie opcional)
 recepcao.html     check-in: nome/CPF, QR code, rosto, cadastro rápido
 admin.html        painel, relatórios (filtros, resumo por grupo, importar lista), sorteio, links, configuração, LGPD
+relatorio.html    relatório completo de presença (PDF)
 telao.html        2ª tela do sorteio para telão de LED (tamanho e posição em pixels)
 assets/core.js    camada de dados (demo ou Supabase), CPF, etiqueta, impressão, câmera e rosto
 config.js         conexão com o Supabase
